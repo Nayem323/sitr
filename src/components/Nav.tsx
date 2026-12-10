@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/expenses", label: "Expenses" },
   { href: "/users", label: "Team", admin: true },
   { href: "/settings", label: "Settings", admin: true },
+  { href: "/guide", label: "Guide" },
   { href: "/account", label: "My account" },
 ];
 
