@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* SITR palette: red cloth ledger cover, gold binding thread, ink on cool ruled paper. */
+@theme {
+  --color-paper: #f3f5f7;
+  --color-sheet: #ffffff;
+  --color-rule: #d9dee4;
+  --color-ink: #17324d;
+  --color-ink-soft: #5a6b7d;
+  --color-brand: #9e2420;
+  --color-brand-deep: #7a1a17;
+  --color-thread: #d4ad3b;
+  --color-paid: #2e7d4f;
+  --color-due: #b8641a;
+  --font-sans: "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+}
+
+html { font-size: 106.25%; background: var(--color-paper); color: var(--color-ink); }
+body { font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+
+:focus-visible { outline: 2px solid var(--color-thread); outline-offset: 2px; }
+
+@utility field {
+  @apply w-full rounded-md border border-rule bg-sheet px-3 py-2 text-base text-ink placeholder:text-ink-soft/60
+    focus:border-ink focus:outline-none focus:ring-2 focus:ring-ink/10;
+}
+@utility label { @apply mb-1 block text-sm font-medium text-ink-soft; }
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-colors
+    disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary { @apply btn bg-brand text-white hover:bg-brand-deep; }
+@utility btn-ghost { @apply btn border border-rule bg-sheet text-ink hover:border-ink; }
+@utility btn-danger { @apply btn border border-brand/30 bg-sheet text-brand hover:bg-brand hover:text-white; }
+@utility sheet { @apply rounded-lg border border-rule bg-sheet; }
+
+/* Ledger table: ruled rows, money columns right-aligned. */
+@layer components {
+  .ledger { @apply w-full border-collapse text-base; }
+  .ledger th { @apply border-b-2 border-ink/80 px-3 pb-2 pt-1 text-left text-sm font-semibold text-ink-soft; }
+  .ledger td { @apply border-b border-rule px-3 py-2.5 align-top; }
+  .ledger tbody tr:hover td { @apply bg-paper/70; }
+  .ledger .amt { @apply text-right whitespace-nowrap; }
+}
+
+/* Top loading bar: creeps toward 90% until the page arrives. */
+.nav-progress { width: 90%; animation: nav-progress 6s cubic-bezier(.1,.7,.2,1) forwards; }
+@keyframes nav-progress { from { width: 0; } to { width: 90%; } }
+
+/* Skeleton blocks shown while a page loads */
+.skeleton { background: var(--color-rule); border-radius: 6px; animation: skeleton 1.2s ease-in-out infinite alternate; }
+@keyframes skeleton { from { opacity: .45; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
