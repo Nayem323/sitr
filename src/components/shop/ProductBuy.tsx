@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { money } from "@/lib/format";
 import { comboImage, comboPrice, isOffered, unitPrice, variantLabel, type Configurable } from "@/lib/variants";
 import { useBag } from "./Cart";
@@ -26,21 +26,37 @@ export function GalleryProvider({ images, children }: { images: string[]; childr
 export function Gallery({ name }: { name: string }) {
   const g = useContext(Ctx)!;
   const { images, index: i, setIndex: setI } = g;
+  const touchX = useRef<number | null>(null);
+  // Phone: square, edge to edge, never taller than ~55% of the screen. Tablet up: 4:5 in its column.
+  const frame = "-mx-4 h-[min(100vw,55svh)] overflow-hidden bg-rule/60 sm:mx-0 sm:h-auto sm:aspect-[4/5] sm:rounded-md";
   if (!images.length) {
-    return <div className="grid aspect-[4/5] place-items-center rounded-md bg-rule/60 text-ink-soft">No photo yet</div>;
+    return <div className={`${frame} grid place-items-center text-ink-soft`}>No photo yet</div>;
   }
+  const go = (d: number) => setI((i + d + images.length) % images.length);
   return (
     <div>
-      <div className="aspect-[4/5] overflow-hidden rounded-md bg-rule/60">
+      <div className={`${frame} relative touch-pan-y`}
+        onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={(e) => {
+          if (touchX.current == null || images.length < 2) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+          touchX.current = null;
+        }}>
         {/* key restarts the fade so a colour change is visible */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img key={images[i]} src={`/api/images/${images[i]}`} alt={name} className="photo-swap size-full object-cover" />
+        <img key={images[i]} src={`/api/images/${images[i]}`} alt={name} className="photo-swap size-full object-cover" draggable={false} />
+        {images.length > 1 && (
+          <span className="absolute bottom-2 right-2 rounded bg-ink/70 px-2 py-0.5 text-xs font-medium text-white sm:hidden" aria-hidden>
+            {i + 1} / {images.length}
+          </span>
+        )}
       </div>
       {images.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Photos">
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-1 sm:mt-3" role="group" aria-label="Photos">
           {images.map((img, j) => (
             <button key={img} type="button" onClick={() => setI(j)} aria-label={`Photo ${j + 1}`} aria-pressed={i === j}
-              className={`size-16 shrink-0 overflow-hidden rounded border-2 ${i === j ? "border-ink" : "border-transparent opacity-70 hover:opacity-100"}`}>
+              className={`size-12 shrink-0 overflow-hidden rounded border-2 sm:size-16 ${i === j ? "border-ink" : "border-transparent opacity-70 hover:opacity-100"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/images/${img}`} alt="" className="size-full object-cover" loading="lazy" />
             </button>

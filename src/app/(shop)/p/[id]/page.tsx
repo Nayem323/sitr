@@ -26,20 +26,20 @@ export default async function ProductPage({ params }: Params) {
   const off = p.comparePrice ? Math.round((1 - p.price / p.comparePrice) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-      <nav aria-label="Breadcrumb" className="mb-5 text-sm text-ink-soft">
+    <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6 sm:pt-6">
+      <nav aria-label="Breadcrumb" className="mb-3 truncate text-sm text-ink-soft sm:mb-5">
         <Link href="/" className="hover:underline">All products</Link>
         {p.category && <> / <Link href={`/?c=${encodeURIComponent(p.category)}#products`} className="hover:underline">{p.category}</Link></>}
       </nav>
 
       <GalleryProvider images={p.images}>
-      <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+      <div className="grid gap-5 md:grid-cols-2 md:gap-12">
         <div className="md:sticky md:top-20 md:self-start"><Gallery name={p.name} /></div>
 
         <div>
           {p.brand && <p className="text-ink-soft">{p.brand}</p>}
-          <h1 className="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{p.name}</h1>
-          <div className="mt-4 flex items-center gap-3">
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{p.name}</h1>
+          <div className="mt-3 flex flex-wrap items-center gap-3 sm:mt-4">
             <PriceTag price={p.price} compare={p.comparePrice} from={p.priceFrom} size="lg" />
             {off >= 5 && <span className="text-sm font-semibold text-brand">Save {off}%</span>}
           </div>
@@ -50,7 +50,7 @@ export default async function ProductPage({ params }: Params) {
             </dl>
           )}
 
-          <div className="mt-8">
+          <div className="mt-6 sm:mt-8">
             <ProductBuy id={p.id} name={p.name} price={p.basePrice} image={p.image} stock={p.stock} lowStockAt={p.lowStockAt}
               colors={p.colors} fabrics={p.fabrics} shapes={p.shapes} comboPrices={p.comboPrices} addons={p.addons} />
           </div>
@@ -71,7 +71,7 @@ export default async function ProductPage({ params }: Params) {
       </GalleryProvider>
 
       {related.length > 0 && (
-        <section className="mt-20" aria-labelledby="rel-h">
+        <section className="mt-14 sm:mt-20" aria-labelledby="rel-h">
           <h2 id="rel-h" className="mb-6 text-2xl font-bold text-ink">You may also like</h2>
           <ProductGrid items={related} />
         </section>
