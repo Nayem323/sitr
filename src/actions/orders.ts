@@ -26,6 +26,7 @@ const OrderInput = z.object({
   items: z.array(z.object({
     product: z.string().refine(isValidObjectId, "Pick a product."),
     variant: z.string().optional().default(""),
+    addons: z.array(z.string()).max(20).optional().default([]),
     qty: z.coerce.number().int().min(1, "Quantity must be at least 1."),
     price: z.coerce.number().min(0),
   })).min(1, "Add at least one product."),
@@ -54,7 +55,9 @@ export async function createOrder(payload: OrderPayload): Promise<ActionState> {
   for (const i of d.items) {
     const p = byId.get(i.product);
     if (!p) return { error: "One of the products no longer exists." };
-    items.push({ product: p._id, name: p.name, sku: p.sku, variant: i.variant, qty: i.qty, price: i.price, cost: p.costPrice ?? 0 });
+    // Price stays as staff typed it (they may give a deal); add-ons are stored for the invoice.
+    const addons = (p.addons ?? []).filter((a) => a.name && i.addons.includes(a.name)).map((a) => ({ name: a.name!, price: a.price ?? 0 }));
+    items.push({ product: p._id, name: p.name, sku: p.sku, variant: i.variant, addons, qty: i.qty, price: i.price, cost: p.costPrice ?? 0 });
   }
   // Stock check (same product may appear twice with different variants)
   const need = new Map<string, number>();

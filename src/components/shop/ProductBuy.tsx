@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { money } from "@/lib/format";
+import { comboPrice, unitPrice, variantLabel, type Configurable } from "@/lib/variants";
 import { useBag } from "./Cart";
 
-type Props = {
-  id: string; name: string; price: number; image?: string; stock: number; lowStockAt: number;
-  colors: string[]; sizes: string[];
-};
+type Props = Configurable & { id: string; name: string; image?: string; stock: number; lowStockAt: number };
 
 export function Gallery({ images, name }: { images: string[]; name: string }) {
   const [i, setI] = useState(0);
@@ -36,19 +35,24 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
   );
 }
 
-function Choice({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
+function Choice({ label, options, value, onChange, priceOf }: {
+  label: string; options: string[]; value: string; onChange: (v: string) => void; priceOf?: (o: string) => number | null;
+}) {
   return (
     <fieldset>
       <legend className="mb-2 text-sm font-medium text-ink-soft">
         {label}{value && <span className="text-ink">: {value}</span>}
       </legend>
       <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={value === o}
-            className={`min-w-12 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${value === o ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-ink hover:border-ink"}`}>
-            {o}
-          </button>
-        ))}
+        {options.map((o) => {
+          const pr = priceOf?.(o);
+          return (
+            <button key={o} type="button" onClick={() => onChange(o)} aria-pressed={value === o}
+              className={`min-w-12 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${value === o ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-ink hover:border-ink"}`}>
+              {o}{pr != null && <span className={value === o ? "text-white/80" : "text-ink-soft"}> {money(pr)}</span>}
+            </button>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -58,18 +62,29 @@ export function ProductBuy(p: Props) {
   const bag = useBag();
   const router = useRouter();
   const [color, setColor] = useState(p.colors.length === 1 ? p.colors[0] : "");
-  const [size, setSize] = useState(p.sizes.length === 1 ? p.sizes[0] : "");
+  const [fabric, setFabric] = useState(p.fabrics.length === 1 ? p.fabrics[0] : "");
+  const [addons, setAddons] = useState<string[]>([]);
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState<{ error?: string; added?: boolean }>({});
 
   const max = Math.max(0, Math.min(20, p.stock));
   const soldOut = p.stock <= 0;
+  const chosen = (!p.colors.length || color) && (!p.fabrics.length || fabric);
+  const variant = variantLabel(color, fabric);
+  const unit = chosen ? unitPrice(p, variant, addons) : null;
+  const configurable = p.colors.length > 0 || p.fabrics.length > 0;
+
+  // Show a fabric's price on its button once the colour is known (or when there is no colour).
+  const fabricPrice = (f: string) => {
+    if (p.colors.length && !color) return null;
+    const pr = comboPrice(p, variantLabel(color, f));
+    return p.fabrics.some((x) => comboPrice(p, variantLabel(color, x)) !== pr) ? pr : null;
+  };
 
   function put(): boolean {
     if (p.colors.length && !color) { setMsg({ error: "Choose a colour." }); return false; }
-    if (p.sizes.length && !size) { setMsg({ error: "Choose a size." }); return false; }
-    const variant = color && size ? `${color} / ${size}` : color || size;
-    bag.add({ id: p.id, variant, qty, name: p.name, price: p.price, image: p.image });
+    if (p.fabrics.length && !fabric) { setMsg({ error: "Choose a fabric." }); return false; }
+    bag.add({ id: p.id, variant, addons, qty, name: p.name, price: unit ?? p.price, image: p.image });
     setMsg({ added: true });
     return true;
   }
@@ -81,7 +96,23 @@ export function ProductBuy(p: Props) {
   return (
     <div className="space-y-5">
       {p.colors.length > 0 && <Choice label="Colour" options={p.colors} value={color} onChange={(v) => { setColor(v); setMsg({}); }} />}
-      {p.sizes.length > 0 && <Choice label="Size" options={p.sizes} value={size} onChange={(v) => { setSize(v); setMsg({}); }} />}
+      {p.fabrics.length > 0 && <Choice label="Fabric" options={p.fabrics} value={fabric} onChange={(v) => { setFabric(v); setMsg({}); }} priceOf={fabricPrice} />}
+
+      {p.addons.length > 0 && (
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium text-ink-soft">Add-ons</legend>
+          <div className="space-y-2">
+            {p.addons.map((a) => (
+              <label key={a.name} className="flex cursor-pointer items-center gap-3 rounded-md border border-rule bg-sheet px-3 py-2 has-[:checked]:border-ink">
+                <input type="checkbox" className="size-4 accent-brand" checked={addons.includes(a.name)}
+                  onChange={(e) => setAddons(e.target.checked ? [...addons, a.name] : addons.filter((x) => x !== a.name))} />
+                <span className="flex-1 text-ink">{a.name}</span>
+                <span className="font-medium text-ink">+{money(a.price)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <div>
         <span className="mb-2 block text-sm font-medium text-ink-soft" id="qty-label">Quantity</span>
@@ -92,6 +123,14 @@ export function ProductBuy(p: Props) {
         </div>
         {p.stock <= p.lowStockAt && <p className="mt-2 text-sm font-medium text-due">Only {p.stock} left</p>}
       </div>
+
+      {(configurable || p.addons.length > 0) && (
+        <p className="text-ink" aria-live="polite">
+          {unit != null
+            ? <>Total: <strong className="text-lg">{money(unit * qty)}</strong>{qty > 1 && <span className="text-ink-soft"> ({money(unit)} each)</span>}</>
+            : <span className="text-ink-soft">Choose {[p.colors.length && !color && "a colour", p.fabrics.length && !fabric && "a fabric"].filter(Boolean).join(" and ")} to see the price.</span>}
+        </p>
+      )}
 
       {msg.error && <p role="alert" className="text-sm font-medium text-brand">{msg.error}</p>}
 

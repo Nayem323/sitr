@@ -25,7 +25,9 @@ export default async function EditProduct({ params }: { params: Promise<{ id: st
         id, name: p.name, sku: p.sku, category: p.category ?? "", brand: p.brand ?? "", description: p.description ?? "",
         costPrice: p.costPrice ?? 0, price: p.price, comparePrice: p.comparePrice ?? undefined, stock: p.stock ?? 0,
         lowStockAt: p.lowStockAt ?? 5, unit: p.unit ?? "pcs", weightGrams: p.weightGrams ?? undefined,
-        sizes: p.sizes, colors: p.colors, shapes: p.shapes ?? [], fabrics: p.fabrics ?? [], tags: p.tags, images: p.images.map(String), active: p.active,
+        sizes: p.sizes, colors: p.colors, shapes: p.shapes ?? [], fabrics: p.fabrics ?? [],
+        comboPrices: (p.comboPrices ?? []).map((c) => ({ color: c.color ?? "", fabric: c.fabric ?? "", price: c.price ?? 0 })),
+        addons: (p.addons ?? []).map((a) => ({ name: a.name ?? "", price: a.price ?? 0 })), tags: p.tags, images: p.images.map(String), active: p.active,
       }} />
     </>
   );

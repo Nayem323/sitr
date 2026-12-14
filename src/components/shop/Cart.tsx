@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-export type BagLine = { id: string; variant: string; qty: number; name: string; price: number; image?: string };
+export type BagLine = { id: string; variant: string; addons: string[]; qty: number; name: string; price: number; image?: string };
+
+/** Same product with a different choice or different add-ons is a separate line. */
+export const lineKey = (l: Pick<BagLine, "id" | "variant" | "addons">) => [l.id, l.variant, [...l.addons].sort().join("+")].join("|");
 
 type Bag = {
   lines: BagLine[];
   ready: boolean;
   count: number;
   add: (line: BagLine) => void;
-  setQty: (id: string, variant: string, qty: number) => void;
-  remove: (id: string, variant: string) => void;
+  setQty: (key: string, qty: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
 };
 
@@ -21,7 +24,9 @@ const BagContext = createContext<Bag | null>(null);
 function read(): BagLine[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter((l) => l && typeof l.id === "string" && l.qty > 0) : [];
+    return Array.isArray(v)
+      ? v.filter((l) => l && typeof l.id === "string" && l.qty > 0).map((l) => ({ ...l, variant: l.variant ?? "", addons: Array.isArray(l.addons) ? l.addons : [] }))
+      : [];
   } catch {
     return [];
   }
@@ -43,20 +48,23 @@ export function BagProvider({ children }: { children: React.ReactNode }) {
   const save = useCallback((fn: (ls: BagLine[]) => BagLine[]) => {
     setLines((ls) => {
       const next = fn(ls);
-      try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: bag lives for this tab only */ }
+      if (next !== ls) {
+        try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: bag lives for this tab only */ }
+      }
       return next;
     });
   }, []);
 
   // Stable callbacks: effects that depend on them (ClearBag) must not re-run on every bag change.
   const add = useCallback((line: BagLine) => save((ls) => {
-    const i = ls.findIndex((l) => l.id === line.id && l.variant === line.variant);
+    const k = lineKey(line);
+    const i = ls.findIndex((l) => lineKey(l) === k);
     if (i === -1) return [...ls, line];
     return ls.map((l, j) => (j === i ? { ...l, ...line, qty: Math.min(20, l.qty + line.qty) } : l));
   }), [save]);
-  const setQty = useCallback((id: string, variant: string, qty: number) => save((ls) =>
-    ls.map((l) => (l.id === id && l.variant === variant ? { ...l, qty: Math.max(1, Math.min(20, qty)) } : l))), [save]);
-  const remove = useCallback((id: string, variant: string) => save((ls) => ls.filter((l) => !(l.id === id && l.variant === variant))), [save]);
+  const setQty = useCallback((key: string, qty: number) => save((ls) =>
+    ls.map((l) => (lineKey(l) === key ? { ...l, qty: Math.max(1, Math.min(20, qty)) } : l))), [save]);
+  const remove = useCallback((key: string) => save((ls) => ls.filter((l) => lineKey(l) !== key)), [save]);
   // Same array back when already empty, so React skips the re-render.
   const clear = useCallback(() => save((ls) => (ls.length ? [] : ls)), [save]);
 

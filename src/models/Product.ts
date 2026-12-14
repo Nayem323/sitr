@@ -20,6 +20,10 @@ const ProductSchema = new Schema(
     /** Picked from the lists in Settings. Product details, not order options. */
     shapes: [String],
     fabrics: [String],
+    /** Price for a Color × Fabric choice. Missing = selling price. Stock is shared. */
+    comboPrices: [{ _id: false, color: { type: String, default: "" }, fabric: { type: String, default: "" }, price: { type: Number, min: 0 } }],
+    /** Paid extras the customer can tick; price is per unit. */
+    addons: [{ _id: false, name: String, price: { type: Number, min: 0, default: 0 } }],
     tags: [String],
     images: [{ type: Schema.Types.ObjectId, ref: "ImageFile" }],
     active: { type: Boolean, default: true },

@@ -6,14 +6,15 @@ Runs on Vercel's free (Hobby) plan with a free MongoDB Atlas M0 cluster. No othe
 
 ## Features
 
-- **Storefront** (public, at `/`): product list with categories and search, product page with photos, colour/size, related products and delivery charges, bag + checkout on one page. Cash on delivery only. Orders arrive in the back office as `pending` with source *Website*; prices and stock are re-checked on the server and stock is deducted.
+- **Storefront** (public, at `/`): product list with categories and search, product page with photos, colour + fabric choice with its own price, paid add-ons, related products and delivery charges, bag + checkout on one page. Cash on delivery only. Orders arrive in the back office as `pending` with source *Website*; prices and stock are re-checked on the server and stock is deducted.
 - **Login** with email *or* phone + password. httpOnly JWT cookie, 7-day sessions, lockout after 5 wrong tries (15 min).
 - **First-run setup**: with an empty database, `/setup` creates the first admin. It disappears after that.
 - **Team** (admin only): add staff or admins, edit details, deactivate, set a new password. Changing a password or role signs that person out everywhere.
 - **Roles**: `admin` sees everything including cost, profit and team. `staff` handles orders, products, customers and expenses.
+- **Configurable products**: colours × fabrics, each combination with its own price (blank = selling price), one shared stock. Per-product add-ons with extra price, stored on the order line.
 - **Products**: name, SKU, category, brand, description, cost / selling / regular price, stock, reorder level, unit, weight, sizes, colors, tags, up to 8 photos (resized in the browser, stored in MongoDB), archive instead of delete when a product has sales.
 - **Stock**: auto-deducted on order, put back on cancel/return, restock and correction with a full history per product.
-- **Orders from chat**: phone lookup fills returning customers, product search with size/color options, editable prices, discount, delivery presets, advance payment (bKash/Nagad/etc. with transaction ID), courier, chat link, pre-order (sell below zero).
+- **Orders from chat**: phone lookup fills returning customers, product search with colour/fabric choices and add-ons (price fills in, stays editable), discount, delivery presets, advance payment (bKash/Nagad/etc. with transaction ID), courier, chat link, pre-order (sell below zero).
 - **Order workflow**: pending → confirmed → packed → shipped → delivered (or cancelled / returned), status history with who did it, payment tracking with dues, printable invoice, CSV export of any filtered list.
 - **Customers**: created automatically from orders, lifetime orders/spend, dues, cancel/return count, private notes.
 - **Settings** (admin only): delivery zones and charges (with a default and an optional free-delivery threshold), couriers, expense categories, default order status, default reorder level, and the shop name, phone, page, address and footer note printed on invoices.

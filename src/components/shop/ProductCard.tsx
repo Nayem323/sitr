@@ -2,9 +2,10 @@ import Link from "next/link";
 import { money } from "@/lib/format";
 import { imageUrl, type ShopCard } from "@/lib/shop";
 
-export function PriceTag({ price, compare, size = "md" }: { price: number; compare?: number; size?: "md" | "lg" }) {
+export function PriceTag({ price, compare, from, size = "md" }: { price: number; compare?: number; from?: boolean; size?: "md" | "lg" }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2">
+      {from && <span className="text-sm text-ink-soft">From</span>}
       <span className={size === "lg" ? "price-tag price-tag-lg" : "price-tag"}>{money(price)}</span>
       {compare && <s className="text-sm text-ink-soft">{money(compare)}</s>}
     </span>
@@ -26,7 +27,7 @@ export function ProductCard({ p }: { p: ShopCard }) {
         {!p.inStock && <span className="absolute left-2 top-2 rounded bg-ink px-2 py-0.5 text-xs font-semibold text-white">Sold out</span>}
       </div>
       <h3 className="mt-2.5 line-clamp-2 text-[0.95rem] font-medium leading-snug text-ink group-hover:underline">{p.name}</h3>
-      <div className="mt-1.5"><PriceTag price={p.price} compare={p.comparePrice} /></div>
+      <div className="mt-1.5"><PriceTag price={p.price} compare={p.comparePrice} from={p.priceFrom} /></div>
     </Link>
   );
 }

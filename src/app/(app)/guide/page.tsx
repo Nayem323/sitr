@@ -57,7 +57,7 @@ const SECTIONS: Section[] = [
         <Steps items={[
           <>Go to <L href="/orders/new">New order</L>. Type the customer&apos;s phone first: a returning customer&apos;s name and address fill in automatically.</>,
           <>Pick the source (Facebook, WhatsApp…) and paste the chat link so anyone can open the conversation later.</>,
-          <>Search products, choose size / color, set quantity. Price is editable for special deals.</>,
+          <>Search products, choose colour / fabric and any add-ons, set quantity. The price fills in from the product and stays editable for special deals.</>,
           <>Choose delivery zone (charge fills from Settings), add discount if any.</>,
           <>If the customer paid an advance by bKash / Nagad / etc., enter amount, method and transaction ID.</>,
           <>Choose courier, add a note, save.</>,
@@ -89,7 +89,7 @@ const SECTIONS: Section[] = [
     title: "Products and stock",
     body: (
       <Tips items={[
-        <>Add products from <L href="/products/new">Products → New</L>: name, SKU, prices, stock, reorder level, sizes, colors and up to 8 photos.</>,
+        <>Add products from <L href="/products/new">Products → New</L>: name, SKU, prices, stock, reorder level, colours, fabrics (from <L href="/settings">Settings</L>), a price for each colour and fabric, paid add-ons and up to 8 photos.</>,
         <><strong>Reorder level</strong>: when stock falls to this number the product shows as low stock.</>,
         <>Use <strong>Restock</strong> on a product page when new units arrive. Use <strong>Correction</strong> to fix counts (damaged, lost, miscount). Both are logged in stock history.</>,
         <>Never edit stock by creating fake orders. Use restock / correction so history stays clear.</>,

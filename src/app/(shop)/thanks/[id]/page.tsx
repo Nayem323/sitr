@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/settings";
 import { Order } from "@/models/Order";
 import { ClearBag } from "@/components/shop/Cart";
 import { Waybill } from "@/components/shop/Waybill";
+import { choiceText } from "@/lib/variants";
 
 export const metadata: Metadata = { title: "Order placed", robots: { index: false } };
 
@@ -33,7 +34,7 @@ export default async function ThanksPage({ params }: { params: Promise<{ id: str
           {o.items.map((it, i) => (
             <li key={i} className="flex justify-between gap-4 py-2">
               <span>
-                {it.name}{it.variant && <span className="text-ink-soft"> ({it.variant})</span>}
+                {it.name}{(it.variant || it.addons?.length > 0) && <span className="text-ink-soft"> ({choiceText(it.variant, it.addons)})</span>}
                 <span className="text-ink-soft"> × {it.qty}</span>
               </span>
               <span className="whitespace-nowrap">{money(it.qty * it.price)}</span>

@@ -7,6 +7,7 @@ import { Order } from "@/models/Order";
 import { User } from "@/models/User";
 import { LABEL } from "@/lib/constants";
 import { date, money } from "@/lib/format";
+import { choiceText } from "@/lib/variants";
 import { Badge, PageHead } from "@/components/PageHead";
 import { deleteOrder } from "@/actions/orders";
 import { PaymentForm, ShippingForm, StatusForm } from "./OrderActions";
@@ -49,7 +50,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <tbody>
                 {o.items.map((i, k) => (
                   <tr key={k}>
-                    <td><Link href={`/products/${i.product}`} className="font-semibold hover:text-brand">{i.name}</Link><p className="text-sm text-ink-soft">{i.sku}{i.variant && `, ${i.variant}`}</p></td>
+                    <td><Link href={`/products/${i.product}`} className="font-semibold hover:text-brand">{i.name}</Link><p className="text-sm text-ink-soft">{i.sku}{(i.variant || i.addons?.length > 0) && `, ${choiceText(i.variant, i.addons)}`}</p></td>
                     <td className="amt">{i.qty}</td><td className="amt">{money(i.price)}</td><td className="amt">{money(i.qty * i.price)}</td>
                   </tr>
                 ))}

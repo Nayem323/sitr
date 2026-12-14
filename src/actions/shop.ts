@@ -8,7 +8,8 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { variantsOf } from "@/lib/shop";
+import { cleanCombos } from "@/lib/shop";
+import { pickedAddons, unitPrice, variantOptions, type Configurable } from "@/lib/variants";
 import { moveStock, refreshCustomer } from "@/lib/orderOps";
 import { errMsg } from "@/lib/action";
 import { Order } from "@/models/Order";
@@ -16,9 +17,19 @@ import { Product } from "@/models/Product";
 import { Customer } from "@/models/Customer";
 import { nextSeq } from "@/models/Counter";
 
-export type QuotedProduct = {
-  id: string; name: string; price: number; comparePrice?: number; image?: string; stock: number; variants: string[];
+export type QuotedProduct = Configurable & { id: string; name: string; image?: string; stock: number };
+
+type ProductLean = {
+  price: number; colors?: string[] | null; fabrics?: string[] | null;
+  comboPrices?: { color?: string | null; fabric?: string | null; price?: number | null }[] | null;
+  addons?: { name?: string | null; price?: number | null }[] | null;
 };
+function config(p: ProductLean): Configurable {
+  return {
+    price: p.price, colors: p.colors ?? [], fabrics: p.fabrics ?? [], comboPrices: cleanCombos(p.comboPrices),
+    addons: (p.addons ?? []).map((a) => ({ name: a.name ?? "", price: a.price ?? 0 })).filter((a) => a.name),
+  };
+}
 
 /** Fresh price and stock for the products in a visitor's bag. Missing = archived or deleted. */
 export async function quoteCart(ids: string[]): Promise<QuotedProduct[]> {
@@ -26,15 +37,13 @@ export async function quoteCart(ids: string[]): Promise<QuotedProduct[]> {
   if (!valid.length) return [];
   await db();
   const rows = await Product.find({ _id: { $in: valid }, active: true })
-    .select("name price comparePrice images stock sizes colors").lean();
+    .select("name price images stock colors fabrics comboPrices addons").lean();
   return rows.map((p) => ({
+    ...config(p),
     id: String(p._id),
     name: p.name,
-    price: p.price,
-    comparePrice: p.comparePrice && p.comparePrice > p.price ? p.comparePrice : undefined,
     image: p.images?.[0] ? String(p.images[0]) : undefined,
     stock: p.stock ?? 0,
-    variants: variantsOf(p.colors ?? [], p.sizes ?? []),
   }));
 }
 
@@ -54,7 +63,8 @@ const CheckoutInput = z.object({
   company: z.string().optional().default(""),
   items: z.array(z.object({
     id: z.string().refine(isValidObjectId),
-    variant: z.string().max(80).optional().default(""),
+    variant: z.string().max(120).optional().default(""),
+    addons: z.array(z.string().max(80)).max(20).optional().default([]),
     qty: z.coerce.number().int().min(1).max(20),
   })).min(1, "Your bag is empty.").max(20),
 });
@@ -80,9 +90,16 @@ export async function placeOrder(payload: CheckoutPayload): Promise<{ error: str
   for (const i of d.items) {
     const p = byId.get(i.id);
     if (!p) return { error: "One item in your bag is no longer sold. Remove it and try again." };
-    const options = variantsOf(p.colors ?? [], p.sizes ?? []);
-    if (options.length && !options.includes(i.variant)) return { error: `Choose an option for ${p.name}.` };
-    items.push({ product: p._id, name: p.name, sku: p.sku, variant: options.length ? i.variant : "", qty: i.qty, price: p.price, cost: p.costPrice ?? 0 });
+    const c = config(p);
+    const options = variantOptions(c.colors, c.fabrics);
+    if (options.length && !options.includes(i.variant)) return { error: `Choose a colour and fabric for ${p.name}.` };
+    const variant = options.length ? i.variant : "";
+    const addons = pickedAddons(c, i.addons);
+    if (addons.length !== new Set(i.addons).size) return { error: `An add-on for ${p.name} is no longer offered. Remove the item and add it again.` };
+    items.push({
+      product: p._id, name: p.name, sku: p.sku, variant, addons, qty: i.qty,
+      price: unitPrice(c, variant, i.addons), cost: p.costPrice ?? 0,
+    });
   }
 
   const need = new Map<string, number>();

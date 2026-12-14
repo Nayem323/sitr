@@ -3,11 +3,13 @@ import { useActionState } from "react";
 import { saveProduct } from "@/actions/products";
 import { Notice, Submit } from "@/components/Submit";
 import { ImagePicker } from "@/components/ImagePicker";
+import { ConfigOptions } from "./ConfigOptions";
 
 export type ProductInput = {
   id?: string; name?: string; sku?: string; category?: string; brand?: string; description?: string;
   costPrice?: number; price?: number; comparePrice?: number; stock?: number; lowStockAt?: number; unit?: string;
-  weightGrams?: number; sizes?: string[]; colors?: string[]; shapes?: string[]; fabrics?: string[]; tags?: string[]; images?: string[]; active?: boolean;
+  weightGrams?: number; sizes?: string[]; colors?: string[]; shapes?: string[]; fabrics?: string[];
+  comboPrices?: { color: string; fabric: string; price: number }[]; addons?: { name: string; price: number }[]; tags?: string[]; images?: string[]; active?: boolean;
 };
 
 function F({ label, name, hint, ...rest }: { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -84,14 +86,14 @@ export function ProductForm({ p = {}, categories, shapeOptions = [], fabricOptio
       </section>
 
       <section className="sheet grid gap-4 p-5 sm:grid-cols-3">
-        <h2 className="col-span-full text-lg font-semibold">Options</h2>
-        <F label="Sizes" name="sizes" defaultValue={p.sizes?.join(", ")} placeholder="S, M, L, XL" hint="Comma separated." />
-        <F label="Colors" name="colors" defaultValue={p.colors?.join(", ")} placeholder="Black, Maroon" hint="Comma separated." />
+        <h2 className="col-span-full text-lg font-semibold">Choices and add-ons</h2>
+        <ConfigOptions colors={p.colors} fabrics={p.fabrics} fabricOptions={fabricOptions} comboPrices={p.comboPrices} addons={p.addons} admin={admin} />
+      </section>
+
+      <section className="sheet grid gap-4 p-5 sm:grid-cols-2">
+        <h2 className="col-span-full text-lg font-semibold">Details</h2>
+        <Pick label="Shape" name="shapes" options={shapeOptions} value={p.shapes} admin={admin} />
         <F label="Tags" name="tags" defaultValue={p.tags?.join(", ")} placeholder="eid, cotton" hint="For searching." />
-        <div className="col-span-full grid gap-4 border-t border-rule pt-4 sm:grid-cols-2">
-          <Pick label="Shape" name="shapes" options={shapeOptions} value={p.shapes} admin={admin} />
-          <Pick label="Fabric" name="fabrics" options={fabricOptions} value={p.fabrics} admin={admin} />
-        </div>
       </section>
 
       <section className="sheet p-5">

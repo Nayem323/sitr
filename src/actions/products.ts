@@ -8,8 +8,26 @@ import { Product } from "@/models/Product";
 import { ImageFile } from "@/models/Image";
 import { StockMove } from "@/models/StockMove";
 import { type ActionState, errMsg, list, numf, str } from "@/lib/action";
+import { variantLabel, variantOptions } from "@/lib/variants";
 
 const MAX_IMG = 1.5 * 1024 * 1024;
+function readComboPrices(fd: FormData) {
+  const colors = fd.getAll("cpColor").map(String);
+  const fabrics = fd.getAll("cpFabric").map(String);
+  const prices = fd.getAll("cpPrice").map((v) => String(v).trim());
+  return colors
+    .map((color, i) => ({ color, fabric: fabrics[i] ?? "", price: prices[i] === "" ? NaN : Number(prices[i]) }))
+    .filter((c) => Number.isFinite(c.price) && c.price >= 0);
+}
+function readAddons(fd: FormData) {
+  const names = fd.getAll("addonName").map((v) => String(v).trim());
+  const prices = fd.getAll("addonPrice").map((v) => Number(v));
+  const seen = new Set<string>();
+  return names
+    .map((name, i) => ({ name, price: Number.isFinite(prices[i]) && prices[i] > 0 ? prices[i] : 0 }))
+    .filter((a) => a.name && !seen.has(a.name.toLowerCase()) && seen.add(a.name.toLowerCase()))
+    .slice(0, 20);
+}
 const picks = (fd: FormData, k: string) => [...new Set(fd.getAll(k).map((v) => String(v).trim()).filter(Boolean))].slice(0, 30);
 const MAX_IMAGES = 8;
 
@@ -41,13 +59,19 @@ export async function saveProduct(_: ActionState, fd: FormData): Promise<ActionS
     lowStockAt: numf(fd, "lowStockAt", 5),
     unit: str(fd, "unit") || "pcs",
     weightGrams: str(fd, "weightGrams") ? numf(fd, "weightGrams") : undefined,
-    sizes: list(fd, "sizes"),
+    // Size is no longer an option; Color × Fabric replaces it.
+    sizes: [] as string[],
     colors: list(fd, "colors"),
     shapes: picks(fd, "shapes"),
     fabrics: picks(fd, "fabrics"),
+    comboPrices: readComboPrices(fd),
+    addons: readAddons(fd),
     tags: list(fd, "tags"),
     active: fd.get("active") === "on",
   };
+
+  const allowed = new Set(variantOptions(data.colors, data.fabrics));
+  data.comboPrices = data.comboPrices.filter((c) => allowed.has(variantLabel(c.color, c.fabric)));
 
   let productId = id;
   try {

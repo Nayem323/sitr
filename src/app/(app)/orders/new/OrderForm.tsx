@@ -5,9 +5,10 @@ import { Notice } from "@/components/Submit";
 import { Spinner } from "@/components/Spinner";
 import { LABEL, ORDER_SOURCES, PAYMENT_METHODS } from "@/lib/constants";
 import { money } from "@/lib/format";
+import { unitPrice, type Configurable } from "@/lib/variants";
 
-export type PickProduct = { id: string; name: string; sku: string; price: number; stock: number; variants: string[]; image?: string };
-type Line = { key: number; product: string; variant: string; qty: number; price: number };
+export type PickProduct = Configurable & { id: string; name: string; sku: string; stock: number; variants: string[]; image?: string };
+type Line = { key: number; product: string; variant: string; addons: string[]; qty: number; price: number };
 
 export type OrderFormSettings = {
   deliveryZones: { label: string; charge: number }[];
@@ -50,7 +51,8 @@ export function OrderForm({ products, settings }: { products: PickProduct[]; set
   }
 
   function add(p: PickProduct) {
-    setLines((ls) => [...ls, { key: Date.now(), product: p.id, variant: p.variants[0] ?? "", qty: 1, price: p.price }]);
+    const variant = p.variants[0] ?? "";
+    setLines((ls) => [...ls, { key: Date.now(), product: p.id, variant, addons: [], qty: 1, price: unitPrice(p, variant, []) }]);
     setSearch("");
   }
   const upd = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -58,7 +60,7 @@ export function OrderForm({ products, settings }: { products: PickProduct[]; set
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(undefined);
-    const payload = { ...c, ...o, deliveryCharge: delivery, items: lines.map(({ product, variant, qty, price }) => ({ product, variant, qty, price })) } as OrderPayload;
+    const payload = { ...c, ...o, deliveryCharge: delivery, items: lines.map(({ product, variant, addons, qty, price }) => ({ product, variant, addons, qty, price })) } as OrderPayload;
     start(async () => {
       const res = await createOrder(payload);
       if (res?.error) setError(res.error);
@@ -122,9 +124,23 @@ export function OrderForm({ products, settings }: { products: PickProduct[]; set
                       <td>
                         <p className="font-semibold">{p.name}</p>
                         {p.variants.length > 0 && (
-                          <select className="field mt-1 py-1 text-sm" value={l.variant} onChange={(e) => upd(l.key, { variant: e.target.value })} aria-label="Option">
+                          <select className="field mt-1 py-1 text-sm" value={l.variant} aria-label="Colour and fabric"
+                            onChange={(e) => upd(l.key, { variant: e.target.value, price: unitPrice(p, e.target.value, l.addons) })}>
                             {p.variants.map((v) => <option key={v}>{v}</option>)}
                           </select>
+                        )}
+                        {p.addons.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+                            {p.addons.map((a) => (
+                              <label key={a.name} className="flex items-center gap-1.5 text-sm">
+                                <input type="checkbox" className="size-4 accent-brand" checked={l.addons.includes(a.name)} onChange={(e) => {
+                                  const addons = e.target.checked ? [...l.addons, a.name] : l.addons.filter((x) => x !== a.name);
+                                  upd(l.key, { addons, price: unitPrice(p, l.variant, addons) });
+                                }} />
+                                {a.name} <span className="text-ink-soft">+{money(a.price)}</span>
+                              </label>
+                            ))}
+                          </div>
                         )}
                         {l.qty > p.stock && <p className="mt-1 text-xs text-brand">Only {p.stock} in stock</p>}
                       </td>

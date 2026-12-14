@@ -39,20 +39,19 @@ export default async function ProductPage({ params }: Params) {
           {p.brand && <p className="text-ink-soft">{p.brand}</p>}
           <h1 className="text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl">{p.name}</h1>
           <div className="mt-4 flex items-center gap-3">
-            <PriceTag price={p.price} compare={p.comparePrice} size="lg" />
+            <PriceTag price={p.price} compare={p.comparePrice} from={p.priceFrom} size="lg" />
             {off >= 5 && <span className="text-sm font-semibold text-brand">Save {off}%</span>}
           </div>
 
-          {(p.fabrics.length > 0 || p.shapes.length > 0) && (
+          {p.shapes.length > 0 && (
             <dl className="mt-6 grid max-w-sm grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[0.95rem]">
-              {p.fabrics.length > 0 && <><dt className="text-ink-soft">Fabric</dt><dd className="font-medium text-ink">{p.fabrics.join(", ")}</dd></>}
               {p.shapes.length > 0 && <><dt className="text-ink-soft">Shape</dt><dd className="font-medium text-ink">{p.shapes.join(", ")}</dd></>}
             </dl>
           )}
 
           <div className="mt-8">
-            <ProductBuy id={p.id} name={p.name} price={p.price} image={p.image} stock={p.stock} lowStockAt={p.lowStockAt}
-              colors={p.colors} sizes={p.sizes} />
+            <ProductBuy id={p.id} name={p.name} price={p.basePrice} image={p.image} stock={p.stock} lowStockAt={p.lowStockAt}
+              colors={p.colors} fabrics={p.fabrics} comboPrices={p.comboPrices} addons={p.addons} />
           </div>
 
           {p.description && (

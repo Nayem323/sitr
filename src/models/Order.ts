@@ -7,6 +7,8 @@ const ItemSchema = new Schema(
     name: String,
     sku: String,
     variant: String,
+    /** Extras chosen, with the price at order time. Already included in `price`. */
+    addons: [{ _id: false, name: String, price: Number }],
     qty: { type: Number, required: true, min: 1 },
     price: { type: Number, required: true, min: 0 },
     /** Cost snapshot at sale time, for profit reports. */

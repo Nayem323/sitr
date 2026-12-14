@@ -3,11 +3,15 @@ import { cache } from "react";
 import { isValidObjectId } from "mongoose";
 import { db } from "./db";
 import { Product } from "@/models/Product";
+import { priceRange, type Addon, type ComboPrice } from "./variants";
 
 export type ShopCard = {
   id: string;
   name: string;
+  /** Lowest price a customer can pay (before add-ons). */
   price: number;
+  /** True when choices cost different amounts: show "From". */
+  priceFrom: boolean;
   comparePrice?: number;
   image?: string;
   category: string;
@@ -21,33 +25,37 @@ export type ShopProduct = ShopCard & {
   images: string[];
   sizes: string[];
   colors: string[];
+  comboPrices: ComboPrice[];
+  addons: Addon[];
   shapes: string[];
   fabrics: string[];
   tags: string[];
   stock: number;
   lowStockAt: number;
+  basePrice: number;
 };
 
 type Lean = {
   _id: unknown; name: string; price: number; comparePrice?: number | null; images?: unknown[];
   category?: string | null; stock?: number | null;
+  colors?: string[] | null; fabrics?: string[] | null; comboPrices?: { color?: string | null; fabric?: string | null; price?: number | null }[] | null;
 };
 
-const CARD_FIELDS = "name price comparePrice images category stock";
+export const cleanCombos = (c: Lean["comboPrices"]): ComboPrice[] =>
+  (c ?? []).map((x) => ({ color: x.color ?? "", fabric: x.fabric ?? "", price: x.price ?? 0 }));
+
+const CARD_FIELDS = "name price comparePrice images category stock colors fabrics comboPrices";
 
 export const imageUrl = (id: string) => `/api/images/${id}`;
 
-/** Same option format the admin order form uses: "Color / Size". */
-export function variantsOf(colors: string[], sizes: string[]) {
-  return colors.length && sizes.length ? colors.flatMap((c) => sizes.map((s) => `${c} / ${s}`)) : [...colors, ...sizes];
-}
-
 function toCard(p: Lean): ShopCard {
+  const [min, max] = priceRange({ price: p.price, colors: p.colors ?? [], fabrics: p.fabrics ?? [], comboPrices: cleanCombos(p.comboPrices), addons: [] });
   return {
     id: String(p._id),
     name: p.name,
-    price: p.price,
-    comparePrice: p.comparePrice && p.comparePrice > p.price ? p.comparePrice : undefined,
+    price: min,
+    priceFrom: max > min,
+    comparePrice: p.comparePrice && p.comparePrice > min ? p.comparePrice : undefined,
     image: p.images?.[0] ? String(p.images[0]) : undefined,
     category: p.category ?? "",
     inStock: (p.stock ?? 0) > 0,
@@ -70,7 +78,7 @@ export async function listProducts({ q, c }: { q?: string; c?: string }) {
     { $addFields: { _out: { $cond: [{ $gt: ["$stock", 0] }, 0, 1] } } },
     { $sort: { _out: 1, createdAt: -1 } },
     { $limit: 60 },
-    { $project: { name: 1, price: 1, comparePrice: 1, images: { $slice: ["$images", 1] }, category: 1, stock: 1 } },
+    { $project: { name: 1, price: 1, comparePrice: 1, images: { $slice: ["$images", 1] }, category: 1, stock: 1, colors: 1, fabrics: 1, comboPrices: 1 } },
   ]);
   return (rows as Lean[]).map(toCard);
 }
@@ -94,6 +102,10 @@ export const getProduct = cache(async (id: string): Promise<ShopProduct | null> 
     images: (p.images ?? []).map(String),
     sizes: p.sizes ?? [],
     colors: p.colors ?? [],
+    comboPrices: cleanCombos(p.comboPrices),
+    addons: (p.addons ?? []).map((a) => ({ name: a.name ?? "", price: a.price ?? 0 })).filter((a) => a.name),
+    // Base price, not the lowest choice: ProductBuy works out each choice itself.
+    basePrice: p.price,
     shapes: p.shapes ?? [],
     fabrics: p.fabrics ?? [],
     tags: p.tags ?? [],
