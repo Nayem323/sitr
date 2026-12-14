@@ -6,7 +6,7 @@ import { placeOrder, quoteCart, type QuotedProduct } from "@/actions/shop";
 import { money } from "@/lib/format";
 import type { DeliveryZone } from "@/lib/settings";
 import { Spinner } from "@/components/Spinner";
-import { choiceText, resolveShape, unitPrice, variantOptions } from "@/lib/variants";
+import { availableOptions, choiceText, resolveShape, unitPrice, variantOptions } from "@/lib/variants";
 import { lineKey, useBag } from "./Cart";
 
 type Props = { zones: DeliveryZone[]; defaultZone: number; freeOver: number };
@@ -43,9 +43,10 @@ export function Checkout({ zones, defaultZone, freeOver }: Props) {
   const rows = bag.lines.map((l) => {
     const q = quotes!.get(l.id);
     const opts = q ? variantOptions(q.colors, q.fabrics) : [];
+    const offered = q ? availableOptions(q) : [];
     const bad = !q ? "No longer sold"
       : q.stock <= 0 ? "Sold out"
-      : (opts.length ? !opts.includes(l.variant) : !!l.variant) ? "This choice is no longer available"
+      : (opts.length ? !offered.includes(l.variant) : !!l.variant) ? "This choice is no longer available"
       : q.shapes.length > 1 && !resolveShape(q.shapes, l.shape) ? "This shape is no longer available"
       : l.addons.some((a) => !q.addons.some((x) => x.name === a)) ? "An add-on is no longer available"
       : "";
@@ -83,9 +84,9 @@ export function Checkout({ zones, defaultZone, freeOver }: Props) {
             {rows.map((r) => (
               <li key={r.key} className="flex gap-4 py-4">
                 <Link href={`/p/${r.id}`} className="size-20 shrink-0 overflow-hidden rounded bg-rule/60">
-                  {(r.q?.image ?? r.image) && (
+                  {(r.image ?? r.q?.image) && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={`/api/images/${r.q?.image ?? r.image}`} alt="" className="size-full object-cover" />
+                    <img src={`/api/images/${r.image ?? r.q?.image}`} alt="" className="size-full object-cover" />
                   )}
                 </Link>
                 <div className="min-w-0 flex-1">

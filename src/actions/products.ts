@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { isValidObjectId } from "mongoose";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { Product } from "@/models/Product";
@@ -15,9 +16,20 @@ function readComboPrices(fd: FormData) {
   const colors = fd.getAll("cpColor").map(String);
   const fabrics = fd.getAll("cpFabric").map(String);
   const prices = fd.getAll("cpPrice").map((v) => String(v).trim());
+  const avail = fd.getAll("cpAvail").map(String);
+  const images = fd.getAll("cpImage").map(String);
   return colors
-    .map((color, i) => ({ color, fabric: fabrics[i] ?? "", price: prices[i] === "" ? NaN : Number(prices[i]) }))
-    .filter((c) => Number.isFinite(c.price) && c.price >= 0);
+    .map((color, i) => {
+      const n = prices[i] === "" || prices[i] == null ? NaN : Number(prices[i]);
+      return {
+        color, fabric: fabrics[i] ?? "",
+        price: Number.isFinite(n) && n >= 0 ? n : undefined,
+        available: avail[i] !== "0",
+        image: isValidObjectId(images[i]) ? images[i] : undefined,
+      };
+    })
+    // Only keep rows that differ from the defaults.
+    .filter((c) => c.price !== undefined || !c.available || c.image);
 }
 function readAddons(fd: FormData) {
   const names = fd.getAll("addonName").map((v) => String(v).trim());
@@ -82,14 +94,18 @@ export async function saveProduct(_: ActionState, fd: FormData): Promise<ActionS
       const removed = p.images.filter((i) => !keep.includes(String(i)));
       if (keep.length + files.length > MAX_IMAGES) return { error: `Up to ${MAX_IMAGES} images per product.` };
       const added = await storeImages(files);
-      p.set({ ...data, images: [...p.images.filter((i) => keep.includes(String(i))), ...added] });
+      const images = [...p.images.filter((i) => keep.includes(String(i))), ...added];
+      // A choice can only point at one of this product's own photos.
+      const ids = new Set(images.map(String));
+      const comboPrices = data.comboPrices.map((c) => (c.image && !ids.has(c.image) ? { ...c, image: undefined } : c));
+      p.set({ ...data, comboPrices, images });
       await p.save();
       if (removed.length) await ImageFile.deleteMany({ _id: { $in: removed } });
     } else {
       if (files.length > MAX_IMAGES) return { error: `Up to ${MAX_IMAGES} images per product.` };
       const stock = Math.trunc(numf(fd, "stock"));
       const images = await storeImages(files);
-      const p = await Product.create({ ...data, stock, images });
+      const p = await Product.create({ ...data, comboPrices: data.comboPrices.map((c) => ({ ...c, image: undefined })), stock, images });
       productId = String(p._id);
       if (stock) await StockMove.create({ product: p._id, change: stock, after: stock, reason: "initial", by: me.id });
     }

@@ -8,8 +8,7 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { cleanCombos } from "@/lib/shop";
-import { pickedAddons, resolveShape, unitPrice, variantOptions, type Configurable } from "@/lib/variants";
+import { availableOptions, cleanCombos, pickedAddons, resolveShape, unitPrice, variantOptions, type Configurable } from "@/lib/variants";
 import { moveStock, refreshCustomer } from "@/lib/orderOps";
 import { errMsg } from "@/lib/action";
 import { Order } from "@/models/Order";
@@ -21,7 +20,7 @@ export type QuotedProduct = Configurable & { id: string; name: string; image?: s
 
 type ProductLean = {
   price: number; colors?: string[] | null; fabrics?: string[] | null;
-  comboPrices?: { color?: string | null; fabric?: string | null; price?: number | null }[] | null;
+  comboPrices?: Parameters<typeof cleanCombos>[0];
   addons?: { name?: string | null; price?: number | null }[] | null;
 };
 function config(p: ProductLean): Configurable {
@@ -94,7 +93,9 @@ export async function placeOrder(payload: CheckoutPayload): Promise<{ error: str
     if (!p) return { error: "One item in your bag is no longer sold. Remove it and try again." };
     const c = config(p);
     const options = variantOptions(c.colors, c.fabrics);
-    if (options.length && !options.includes(i.variant)) return { error: `Choose a colour and fabric for ${p.name}.` };
+    if (options.length && !availableOptions(c).includes(i.variant)) {
+      return { error: options.includes(i.variant) ? `${p.name} in ${i.variant} is no longer available. Remove it to continue.` : `Choose a fabric and colour for ${p.name}.` };
+    }
     const variant = options.length ? i.variant : "";
     const shape = resolveShape(p.shapes ?? [], i.shape);
     if ((p.shapes ?? []).length > 1 && !shape) return { error: `Choose a shape for ${p.name}.` };

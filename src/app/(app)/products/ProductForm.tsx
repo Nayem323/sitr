@@ -4,12 +4,13 @@ import { saveProduct } from "@/actions/products";
 import { Notice, Submit } from "@/components/Submit";
 import { ImagePicker } from "@/components/ImagePicker";
 import { ConfigOptions } from "./ConfigOptions";
+import type { ComboPrice } from "@/lib/variants";
 
 export type ProductInput = {
   id?: string; name?: string; sku?: string; category?: string; brand?: string; description?: string;
   costPrice?: number; price?: number; comparePrice?: number; stock?: number; lowStockAt?: number; unit?: string;
   weightGrams?: number; sizes?: string[]; colors?: string[]; shapes?: string[]; fabrics?: string[];
-  comboPrices?: { color: string; fabric: string; price: number }[]; addons?: { name: string; price: number }[]; tags?: string[]; images?: string[]; active?: boolean;
+  comboPrices?: ComboPrice[]; addons?: { name: string; price: number }[]; tags?: string[]; images?: string[]; active?: boolean;
 };
 
 function F({ label, name, hint, ...rest }: { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -87,7 +88,7 @@ export function ProductForm({ p = {}, categories, shapeOptions = [], fabricOptio
 
       <section className="sheet grid gap-4 p-5 sm:grid-cols-3">
         <h2 className="col-span-full text-lg font-semibold">Choices and add-ons</h2>
-        <ConfigOptions colors={p.colors} fabrics={p.fabrics} fabricOptions={fabricOptions} comboPrices={p.comboPrices} addons={p.addons} admin={admin} />
+        <ConfigOptions colors={p.colors} fabrics={p.fabrics} fabricOptions={fabricOptions} comboPrices={p.comboPrices} addons={p.addons} images={p.images} admin={admin} />
       </section>
 
       <section className="sheet grid gap-4 p-5 sm:grid-cols-2">

@@ -66,7 +66,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             {p.colors.length > 0 && <div><dt className="text-sm text-ink-soft">Colors</dt><dd>{p.colors.join(", ")}</dd></div>}
             {(p.shapes?.length ?? 0) > 0 && <div><dt className="text-sm text-ink-soft">Shape</dt><dd>{p.shapes.join(", ")}</dd></div>}
             {(p.fabrics?.length ?? 0) > 0 && <div><dt className="text-sm text-ink-soft">Fabric</dt><dd>{p.fabrics.join(", ")}</dd></div>}
-            {(p.comboPrices?.length ?? 0) > 0 && <div className="col-span-full"><dt className="text-sm text-ink-soft">Prices by choice</dt><dd>{p.comboPrices.map((c) => `${[c.color, c.fabric].filter(Boolean).join(" / ")}: ${money(c.price)}`).join(", ")}</dd></div>}
+            {p.comboPrices.some((c) => c.price != null) && <div className="col-span-full"><dt className="text-sm text-ink-soft">Prices by choice</dt><dd>{p.comboPrices.filter((c) => c.price != null && c.available !== false).map((c) => `${[c.color, c.fabric].filter(Boolean).join(" / ")}: ${money(c.price!)}`).join(", ")}</dd></div>}
+            {p.comboPrices.some((c) => c.available === false) && <div className="col-span-full"><dt className="text-sm text-ink-soft">Not offered</dt><dd>{p.comboPrices.filter((c) => c.available === false).map((c) => [c.color, c.fabric].filter(Boolean).join(" / ")).join(", ")}</dd></div>}
             {(p.addons?.length ?? 0) > 0 && <div className="col-span-full"><dt className="text-sm text-ink-soft">Add-ons</dt><dd>{p.addons.map((a) => `${a.name} +${money(a.price)}`).join(", ")}</dd></div>}
             {p.brand && <div><dt className="text-sm text-ink-soft">Brand</dt><dd>{p.brand}</dd></div>}
             {p.weightGrams ? <div><dt className="text-sm text-ink-soft">Weight</dt><dd>{p.weightGrams} g</dd></div> : null}

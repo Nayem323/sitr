@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getSettings } from "@/lib/settings";
 import { getProduct, imageUrl, relatedProducts } from "@/lib/shop";
 import { PriceTag, ProductGrid } from "@/components/shop/ProductCard";
-import { Gallery, ProductBuy } from "@/components/shop/ProductBuy";
+import { Gallery, GalleryProvider, ProductBuy } from "@/components/shop/ProductBuy";
 import { RateRows, Waybill } from "@/components/shop/Waybill";
 
 type Params = { params: Promise<{ id: string }> };
@@ -32,8 +32,9 @@ export default async function ProductPage({ params }: Params) {
         {p.category && <> / <Link href={`/?c=${encodeURIComponent(p.category)}#products`} className="hover:underline">{p.category}</Link></>}
       </nav>
 
+      <GalleryProvider images={p.images}>
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-        <Gallery images={p.images} name={p.name} />
+        <div className="md:sticky md:top-20 md:self-start"><Gallery name={p.name} /></div>
 
         <div>
           {p.brand && <p className="text-ink-soft">{p.brand}</p>}
@@ -67,6 +68,7 @@ export default async function ProductPage({ params }: Params) {
           </Waybill>
         </div>
       </div>
+      </GalleryProvider>
 
       {related.length > 0 && (
         <section className="mt-20" aria-labelledby="rel-h">

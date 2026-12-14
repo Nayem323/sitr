@@ -3,7 +3,7 @@ import { cache } from "react";
 import { isValidObjectId } from "mongoose";
 import { db } from "./db";
 import { Product } from "@/models/Product";
-import { priceRange, type Addon, type ComboPrice } from "./variants";
+import { cleanCombos, priceRange, type Addon, type ComboPrice } from "./variants";
 
 export type ShopCard = {
   id: string;
@@ -38,11 +38,8 @@ export type ShopProduct = ShopCard & {
 type Lean = {
   _id: unknown; name: string; price: number; comparePrice?: number | null; images?: unknown[];
   category?: string | null; stock?: number | null;
-  colors?: string[] | null; fabrics?: string[] | null; comboPrices?: { color?: string | null; fabric?: string | null; price?: number | null }[] | null;
+  colors?: string[] | null; fabrics?: string[] | null; comboPrices?: Parameters<typeof cleanCombos>[0];
 };
-
-export const cleanCombos = (c: Lean["comboPrices"]): ComboPrice[] =>
-  (c ?? []).map((x) => ({ color: x.color ?? "", fabric: x.fabric ?? "", price: x.price ?? 0 }));
 
 const CARD_FIELDS = "name price comparePrice images category stock colors fabrics comboPrices";
 
