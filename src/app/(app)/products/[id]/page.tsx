@@ -39,8 +39,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <PageHead title={p.name} sub={<>{p.sku}{p.category && <> in {p.category}</>}{!p.active && <span className="ml-2 font-semibold text-brand">Archived</span>}</>}
         back={{ href: "/products", label: "Products" }}>
         <Link href={`/products/${id}/edit`} className="btn-ghost">Edit</Link>
-        <form action={deleteProduct}><input type="hidden" name="id" value={id} />
-          <Submit className="btn-danger" pending="Deleting…" confirm="Delete this product? If it has orders it will be archived instead.">Delete</Submit></form>
+        {p.active ? (
+          <form action={deleteProduct}><input type="hidden" name="id" value={id} />
+            <Submit className="btn-danger" pending="Deleting…" confirm="Delete this product? If it has orders it will be archived instead.">Delete</Submit></form>
+        ) : me.role === "admin" && (
+          <form action={deleteProduct}><input type="hidden" name="id" value={id} />
+            <Submit className="btn-danger" pending="Deleting…" confirm="Delete this product for good? Its photos and stock history go too. Past orders keep the item name and price. This can't be undone.">Delete for good</Submit></form>
+        )}
       </PageHead>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

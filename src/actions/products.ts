@@ -96,19 +96,26 @@ export async function adjustStock(_: ActionState, fd: FormData): Promise<ActionS
 }
 
 export async function deleteProduct(fd: FormData) {
-  await requireUser();
+  const me = await requireUser();
   await db();
-  // Products with sales history are archived, not deleted, so reports stay correct.
   const { Order } = await import("@/models/Order");
   const id = str(fd, "id");
-  const used = await Order.exists({ "items.product": id });
+  const p = await Product.findById(id).select("active images").lean();
+  if (!p) redirect("/products");
+
+  // First delete of a product with sales history archives it, so reports stay correct.
+  // Deleting it again from the archive removes it for good (admin only); orders keep their
+  // own copy of the item name, SKU, price and cost.
+  const used = p.active && (await Order.exists({ "items.product": id }));
   if (used) {
     await Product.findByIdAndUpdate(id, { active: false });
   } else {
-    const p = await Product.findByIdAndDelete(id);
-    if (p?.images.length) await ImageFile.deleteMany({ _id: { $in: p.images } });
+    if (!p.active && me.role !== "admin") redirect(`/products/${id}?denied=1`);
+    await Product.findByIdAndDelete(id);
+    if (p.images?.length) await ImageFile.deleteMany({ _id: { $in: p.images } });
     await StockMove.deleteMany({ product: id });
   }
   revalidatePath("/products");
-  redirect("/products");
+  revalidatePath("/");
+  redirect(used ? "/products?view=archived" : "/products");
 }
