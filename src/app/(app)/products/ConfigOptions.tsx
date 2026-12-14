@@ -1,5 +1,8 @@
 "use client";
-import { useState } from "react";
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { splitChoices, type SplitResult } from "@/actions/products";
+import { Spinner } from "@/components/Spinner";
 import { combos, variantLabel, type Addon, type ComboPrice } from "@/lib/variants";
 
 const split = (s: string) => [...new Set(s.split(",").map((x) => x.trim()).filter(Boolean))];
@@ -7,7 +10,9 @@ const split = (s: string) => [...new Set(s.split(",").map((x) => x.trim()).filte
 type RowState = { price: string; available: boolean; image: string };
 
 /** Colors, fabrics, per-combination price / availability / photo, and paid add-ons. */
-export function ConfigOptions({ colors: c0 = [], fabrics: f0 = [], fabricOptions, comboPrices = [], addons: a0 = [], images = [], admin }: {
+export function ConfigOptions({ productId, colors: c0 = [], fabrics: f0 = [], fabricOptions, comboPrices = [], addons: a0 = [], images = [], admin }: {
+  /** Set when editing a saved product: enables splitting choices into their own products. */
+  productId?: string;
   colors?: string[]; fabrics?: string[]; fabricOptions: string[]; comboPrices?: ComboPrice[]; addons?: Addon[];
   /** Saved photo ids of this product. New uploads can be linked after saving. */
   images?: string[]; admin: boolean;
@@ -27,6 +32,24 @@ export function ConfigOptions({ colors: c0 = [], fabrics: f0 = [], fabricOptions
   const toggle = (f: string) => setFabrics((fs) => (fs.includes(f) ? fs.filter((x) => x !== f) : [...fs, f]));
   const row = (k: string): RowState => rows[k] ?? { price: "", available: true, image: "" };
   const setRow = (k: string, patch: Partial<RowState>) => setRows((r) => ({ ...r, [k]: { ...row(k), ...patch } }));
+  const [toSplit, setToSplit] = useState<string[]>([]);
+  const [turnOff, setTurnOff] = useState(true);
+  const [result, setResult] = useState<SplitResult>();
+  const [splitting, startSplit] = useTransition();
+
+  function runSplit() {
+    const picks = list.filter((c) => toSplit.includes(variantLabel(c.color, c.fabric)));
+    setResult(undefined);
+    startSplit(async () => {
+      const res = await splitChoices(productId!, picks, turnOff);
+      setResult(res);
+      if (res.created?.length) {
+        if (turnOff) for (const c of res.created) setRow(c.label, { available: false });
+        setToSplit([]);
+      }
+    });
+  }
+
   const offered = list.filter((c) => row(variantLabel(c.color, c.fabric)).available).length;
 
   return (
@@ -66,13 +89,19 @@ export function ConfigOptions({ colors: c0 = [], fabrics: f0 = [], fabricOptions
           </p>
           <div className="overflow-x-auto">
             <table className="ledger">
-              <thead><tr><th>Choice</th><th className="w-20 text-center">Offered</th><th className="amt w-36">Price</th>{images.length > 0 && <th>Photo</th>}</tr></thead>
+              <thead><tr>{productId && <th className="w-14 text-center">Split</th>}<th>Choice</th><th className="w-20 text-center">Offered</th><th className="amt w-36">Price</th>{images.length > 0 && <th>Photo</th>}</tr></thead>
               <tbody>
                 {list.map((c) => {
                   const k = variantLabel(c.color, c.fabric);
                   const r = row(k);
                   return (
                     <tr key={k} className={r.available ? "" : "opacity-50"}>
+                      {productId && (
+                        <td className="text-center align-middle">
+                          <input type="checkbox" className="size-4 accent-brand" aria-label={`Split ${k} into its own product`}
+                            checked={toSplit.includes(k)} onChange={(e) => setToSplit(e.target.checked ? [...toSplit, k] : toSplit.filter((x) => x !== k))} />
+                        </td>
+                      )}
                       <td className="align-middle whitespace-nowrap">
                         {k}
                         <input type="hidden" name="cpColor" value={c.color} />
@@ -111,6 +140,35 @@ export function ConfigOptions({ colors: c0 = [], fabrics: f0 = [], fabricOptions
               </tbody>
             </table>
           </div>
+          {productId && (
+            <div className="mt-3 rounded-md border border-rule bg-paper/60 p-3">
+              <p className="text-sm text-ink-soft">
+                Tick choices in the Split column to make each one its own product: same details, the choice&apos;s price and photo, 0 stock.
+                Uses the saved product, so save your changes first.
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-4">
+                <button type="button" className="btn-ghost" disabled={!toSplit.length || splitting} onClick={runSplit}>
+                  {splitting && <Spinner />}
+                  {splitting ? "Creating…" : toSplit.length ? `Create ${toSplit.length} separate product${toSplit.length === 1 ? "" : "s"}` : "Create separate products"}
+                </button>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-4 accent-brand" checked={turnOff} onChange={(e) => setTurnOff(e.target.checked)} />
+                  Stop offering those choices on this product
+                </label>
+              </div>
+              {result?.error && <p role="alert" className="mt-2 text-sm text-brand">{result.error}</p>}
+              {!!result?.created?.length && (
+                <div role="status" className="mt-2 text-sm text-paid">
+                  Created {result.created.length} product{result.created.length === 1 ? "" : "s"} with 0 stock. Add stock from each product page:
+                  <ul className="mt-1 list-disc pl-5">
+                    {result.created.map((c) => (
+                      <li key={c.id}><Link href={`/products/${c.id}`} target="_blank" className="font-semibold underline">{c.name}</Link> <span className="text-ink-soft">{c.sku}</span></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
           {offered === 0 && <p className="mt-2 text-sm text-brand">No choice is offered, so customers can't order this product.</p>}
         </div>
       )}

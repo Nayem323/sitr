@@ -88,7 +88,7 @@ export function ProductForm({ p = {}, categories, shapeOptions = [], fabricOptio
 
       <section className="sheet grid gap-4 p-5 sm:grid-cols-3">
         <h2 className="col-span-full text-lg font-semibold">Choices and add-ons</h2>
-        <ConfigOptions colors={p.colors} fabrics={p.fabrics} fabricOptions={fabricOptions} comboPrices={p.comboPrices} addons={p.addons} images={p.images} admin={admin} />
+        <ConfigOptions productId={p.id} colors={p.colors} fabrics={p.fabrics} fabricOptions={fabricOptions} comboPrices={p.comboPrices} addons={p.addons} images={p.images} admin={admin} />
       </section>
 
       <section className="sheet grid gap-4 p-5 sm:grid-cols-2">

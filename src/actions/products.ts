@@ -162,3 +162,76 @@ export async function deleteProduct(fd: FormData) {
   revalidatePath("/");
   redirect(used ? "/products?view=archived" : "/products");
 }
+
+export type SplitResult = { error?: string; created?: { id: string; name: string; sku: string; label: string }[] };
+
+const skuPart = (s: string) => s.normalize("NFKD").replace(/[^\w]+/g, "-").replace(/^-+|-+$/g, "").toUpperCase().slice(0, 12);
+
+/**
+ * Turn chosen Color × Fabric choices of a configurable product into their own simple products.
+ * Works from the SAVED product. New products start with 0 stock and no choices.
+ */
+export async function splitChoices(productId: string, picks: { color: string; fabric: string }[], turnOff: boolean): Promise<SplitResult> {
+  await requireUser();
+  if (!isValidObjectId(productId)) return { error: "Product not found." };
+  if (!picks.length) return { error: "Tick at least one choice to split." };
+  if (picks.length > 30) return { error: "Split up to 30 choices at a time." };
+  await db();
+  const src = await Product.findById(productId);
+  if (!src) return { error: "Product not found." };
+
+  const saved = new Set(variantOptions(src.colors ?? [], src.fabrics ?? []));
+  const missing = picks.find((c) => !saved.has(variantLabel(c.color, c.fabric)));
+  if (missing) return { error: `${variantLabel(missing.color, missing.fabric)} isn't saved on this product yet. Save the product first, then split.` };
+
+  const created: NonNullable<SplitResult["created"]> = [];
+  try {
+    for (const pick of picks) {
+      const label = variantLabel(pick.color, pick.fabric);
+      const row = src.comboPrices.find((c) => (c.color ?? "") === pick.color && (c.fabric ?? "") === pick.fabric);
+      const price = row?.price ?? src.price;
+
+      // Unique SKU: BASE-COLOR-FABRIC, then -2, -3…
+      const base = [src.sku, skuPart(pick.color), skuPart(pick.fabric)].filter(Boolean).join("-");
+      let sku = base;
+      for (let n = 2; await Product.exists({ sku }); n++) sku = `${base}-${n}`;
+
+      // Copy the photo so deleting one product never breaks the other.
+      const photoId = row?.image ?? src.images[0];
+      const images = [];
+      if (photoId) {
+        const img = await ImageFile.findById(photoId).lean();
+        if (img) images.push((await ImageFile.create({ data: img.data, contentType: img.contentType, size: img.size }))._id);
+      }
+
+      const p = await Product.create({
+        name: `${src.name} (${label})`,
+        sku,
+        category: src.category, brand: src.brand, description: src.description,
+        costPrice: src.costPrice, price,
+        comparePrice: src.comparePrice && src.comparePrice > price ? src.comparePrice : undefined,
+        stock: 0, lowStockAt: src.lowStockAt, unit: src.unit, weightGrams: src.weightGrams,
+        shapes: src.shapes, addons: src.addons,
+        tags: [...new Set([...(src.tags ?? []), pick.color, pick.fabric].filter(Boolean))],
+        colors: [], fabrics: [], sizes: [], comboPrices: [],
+        images, active: true,
+      });
+      created.push({ id: String(p._id), name: p.name, sku: p.sku, label });
+    }
+
+    if (turnOff) {
+      for (const pick of picks) {
+        const row = src.comboPrices.find((c) => (c.color ?? "") === pick.color && (c.fabric ?? "") === pick.fabric);
+        if (row) row.available = false;
+        else src.comboPrices.push({ color: pick.color, fabric: pick.fabric, available: false });
+      }
+      await src.save();
+    }
+  } catch (e) {
+    return { error: errMsg(e), created };
+  }
+  revalidatePath("/products");
+  revalidatePath(`/products/${productId}`);
+  revalidatePath("/");
+  return { created };
+}
