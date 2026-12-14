@@ -68,6 +68,22 @@ export function SettingsForm({ s }: { s: ShopSettings }) {
       </section>
 
       <section className="sheet grid gap-4 p-5 sm:grid-cols-2">
+        <div className="col-span-full">
+          <h2 className="text-lg font-semibold">Product details</h2>
+          <p className="text-sm text-ink-soft">Choices shown when adding or editing a product. One per line.</p>
+        </div>
+        <div>
+          <label className="label" htmlFor="shapes">Shapes</label>
+          <textarea id="shapes" name="shapes" rows={5} defaultValue={s.shapes.join("\n")} className="field" placeholder={"Round\nSquare\nRectangle"} />
+        </div>
+        <div>
+          <label className="label" htmlFor="fabrics">Fabrics</label>
+          <textarea id="fabrics" name="fabrics" rows={5} defaultValue={s.fabrics.join("\n")} className="field" placeholder={"Cotton\nLinen\nGeorgette"} />
+        </div>
+        <p className="col-span-full text-xs text-ink-soft">Removing a value here doesn't change products that already use it.</p>
+      </section>
+
+      <section className="sheet grid gap-4 p-5 sm:grid-cols-2">
         <h2 className="col-span-full text-lg font-semibold">Shop details on invoices</h2>
         <div><label className="label" htmlFor="sn">Shop name</label><input id="sn" name="shopName" defaultValue={s.shopName} className="field" required /></div>
         <div><label className="label" htmlFor="sp">Phone</label><input id="sp" name="shopPhone" defaultValue={s.shopPhone} className="field" /></div>

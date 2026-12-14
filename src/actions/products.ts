@@ -10,6 +10,7 @@ import { StockMove } from "@/models/StockMove";
 import { type ActionState, errMsg, list, numf, str } from "@/lib/action";
 
 const MAX_IMG = 1.5 * 1024 * 1024;
+const picks = (fd: FormData, k: string) => [...new Set(fd.getAll(k).map((v) => String(v).trim()).filter(Boolean))].slice(0, 30);
 const MAX_IMAGES = 8;
 
 export async function saveProduct(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -42,6 +43,8 @@ export async function saveProduct(_: ActionState, fd: FormData): Promise<ActionS
     weightGrams: str(fd, "weightGrams") ? numf(fd, "weightGrams") : undefined,
     sizes: list(fd, "sizes"),
     colors: list(fd, "colors"),
+    shapes: picks(fd, "shapes"),
+    fabrics: picks(fd, "fabrics"),
     tags: list(fd, "tags"),
     active: fd.get("active") === "on",
   };

@@ -15,6 +15,9 @@ export type ShopSettings = {
   /** Delivery becomes free when the products total reaches this. 0 = never. */
   freeDeliveryOver: number;
   couriers: string[];
+  /** Values offered on the product form. */
+  shapes: string[];
+  fabrics: string[];
   expenseCategories: string[];
   defaultLowStock: number;
   defaultOrderStatus: "pending" | "confirmed";
@@ -33,6 +36,8 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   ],
   defaultZone: 0,
   freeDeliveryOver: 0,
+  shapes: [],
+  fabrics: [],
   couriers: ["Pathao", "Steadfast", "RedX", "Paperfly", "Sundarban", "Own delivery"],
   expenseCategories: ["Facebook ads", "Delivery / courier", "Packaging", "Stock purchase", "Salary", "Rent", "Utilities", "Other"],
   defaultLowStock: 5,

@@ -8,13 +8,14 @@ import { ProductForm } from "../ProductForm";
 export const metadata = { title: "Add product" };
 
 export default async function NewProduct() {
-  await requireUser();
+  const me = await requireUser();
   await db();
   const categories = (await Product.distinct("category")).filter(Boolean) as string[];
+  const s = await getSettings();
   return (
     <>
       <PageHead title="Add product" back={{ href: "/products", label: "Products" }} />
-      <ProductForm categories={categories} p={{ lowStockAt: (await getSettings()).defaultLowStock }} />
+      <ProductForm categories={categories} shapeOptions={s.shapes} fabricOptions={s.fabrics} admin={me.role === "admin"} p={{ lowStockAt: s.defaultLowStock }} />
     </>
   );
 }

@@ -13,6 +13,8 @@ const SettingSchema = new Schema(
     defaultZone: Number,
     freeDeliveryOver: Number,
     couriers: [String],
+    shapes: [String],
+    fabrics: [String],
     expenseCategories: [String],
     defaultLowStock: Number,
     defaultOrderStatus: String,

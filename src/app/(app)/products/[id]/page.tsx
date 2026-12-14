@@ -64,6 +64,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             <div><dt className="text-sm text-ink-soft">In stock</dt><dd className={cn("text-xl font-semibold", low && "text-brand")}>{num(p.stock)} {p.unit}</dd></div>
             {p.sizes.length > 0 && <div><dt className="text-sm text-ink-soft">Sizes</dt><dd>{p.sizes.join(", ")}</dd></div>}
             {p.colors.length > 0 && <div><dt className="text-sm text-ink-soft">Colors</dt><dd>{p.colors.join(", ")}</dd></div>}
+            {(p.shapes?.length ?? 0) > 0 && <div><dt className="text-sm text-ink-soft">Shape</dt><dd>{p.shapes.join(", ")}</dd></div>}
+            {(p.fabrics?.length ?? 0) > 0 && <div><dt className="text-sm text-ink-soft">Fabric</dt><dd>{p.fabrics.join(", ")}</dd></div>}
             {p.brand && <div><dt className="text-sm text-ink-soft">Brand</dt><dd>{p.brand}</dd></div>}
             {p.weightGrams ? <div><dt className="text-sm text-ink-soft">Weight</dt><dd>{p.weightGrams} g</dd></div> : null}
             {p.tags.length > 0 && <div><dt className="text-sm text-ink-soft">Tags</dt><dd>{p.tags.join(", ")}</dd></div>}

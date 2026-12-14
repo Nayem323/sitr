@@ -17,6 +17,9 @@ const ProductSchema = new Schema(
     weightGrams: Number,
     sizes: [String],
     colors: [String],
+    /** Picked from the lists in Settings. Product details, not order options. */
+    shapes: [String],
+    fabrics: [String],
     tags: [String],
     images: [{ type: Schema.Types.ObjectId, ref: "ImageFile" }],
     active: { type: Boolean, default: true },

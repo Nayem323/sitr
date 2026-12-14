@@ -7,7 +7,7 @@ import { ImagePicker } from "@/components/ImagePicker";
 export type ProductInput = {
   id?: string; name?: string; sku?: string; category?: string; brand?: string; description?: string;
   costPrice?: number; price?: number; comparePrice?: number; stock?: number; lowStockAt?: number; unit?: string;
-  weightGrams?: number; sizes?: string[]; colors?: string[]; tags?: string[]; images?: string[]; active?: boolean;
+  weightGrams?: number; sizes?: string[]; colors?: string[]; shapes?: string[]; fabrics?: string[]; tags?: string[]; images?: string[]; active?: boolean;
 };
 
 function F({ label, name, hint, ...rest }: { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
@@ -20,7 +20,33 @@ function F({ label, name, hint, ...rest }: { label: string; name: string; hint?:
   );
 }
 
-export function ProductForm({ p = {}, categories }: { p?: ProductInput; categories: string[] }) {
+/** Tick boxes for a Settings list. Keeps values the product has even if removed from Settings. */
+function Pick({ label, name, options, value = [], admin }: { label: string; name: string; options: string[]; value?: string[]; admin: boolean }) {
+  const all = [...options, ...value.filter((v) => !options.includes(v))];
+  return (
+    <fieldset>
+      <legend className="label">{label}</legend>
+      {all.length === 0 ? (
+        <p className="py-2 text-sm text-ink-soft">
+          No {label.toLowerCase()} set up yet.{admin ? <> Add them in <a href="/settings" className="underline">Settings</a>.</> : " Ask an admin to add them in Settings."}
+        </p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {all.map((o) => (
+            <label key={o} className="cursor-pointer">
+              <input type="checkbox" name={name} value={o} defaultChecked={value.includes(o)} className="peer sr-only" />
+              <span className="inline-block rounded-md border border-rule bg-sheet px-3 py-1.5 text-sm text-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-thread">{o}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+export function ProductForm({ p = {}, categories, shapeOptions = [], fabricOptions = [], admin = false }: {
+  p?: ProductInput; categories: string[]; shapeOptions?: string[]; fabricOptions?: string[]; admin?: boolean;
+}) {
   const [state, action] = useActionState(saveProduct, undefined);
   const isNew = !p.id;
   return (
@@ -62,6 +88,10 @@ export function ProductForm({ p = {}, categories }: { p?: ProductInput; categori
         <F label="Sizes" name="sizes" defaultValue={p.sizes?.join(", ")} placeholder="S, M, L, XL" hint="Comma separated." />
         <F label="Colors" name="colors" defaultValue={p.colors?.join(", ")} placeholder="Black, Maroon" hint="Comma separated." />
         <F label="Tags" name="tags" defaultValue={p.tags?.join(", ")} placeholder="eid, cotton" hint="For searching." />
+        <div className="col-span-full grid gap-4 border-t border-rule pt-4 sm:grid-cols-2">
+          <Pick label="Shape" name="shapes" options={shapeOptions} value={p.shapes} admin={admin} />
+          <Pick label="Fabric" name="fabrics" options={fabricOptions} value={p.fabrics} admin={admin} />
+        </div>
       </section>
 
       <section className="sheet p-5">

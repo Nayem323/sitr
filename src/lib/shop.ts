@@ -21,6 +21,8 @@ export type ShopProduct = ShopCard & {
   images: string[];
   sizes: string[];
   colors: string[];
+  shapes: string[];
+  fabrics: string[];
   tags: string[];
   stock: number;
   lowStockAt: number;
@@ -60,7 +62,7 @@ export async function listProducts({ q, c }: { q?: string; c?: string }) {
   if (c) filter.category = c;
   if (q) {
     const rx = new RegExp(escapeRx(q.slice(0, 60)), "i");
-    filter.$or = [{ name: rx }, { tags: rx }, { category: rx }, { brand: rx }];
+    filter.$or = [{ name: rx }, { tags: rx }, { category: rx }, { brand: rx }, { fabrics: rx }, { shapes: rx }];
   }
   // In-stock first, newest first.
   const rows = await Product.aggregate([
@@ -92,6 +94,8 @@ export const getProduct = cache(async (id: string): Promise<ShopProduct | null> 
     images: (p.images ?? []).map(String),
     sizes: p.sizes ?? [],
     colors: p.colors ?? [],
+    shapes: p.shapes ?? [],
+    fabrics: p.fabrics ?? [],
     tags: p.tags ?? [],
     stock: p.stock ?? 0,
     lowStockAt: p.lowStockAt ?? 5,

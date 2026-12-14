@@ -7,6 +7,7 @@ import { Setting } from "@/models/Setting";
 import { type ActionState, numf, str } from "@/lib/action";
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
+const uniq = (a: string[]) => [...new Map(a.map((x) => [x.toLowerCase(), x])).values()];
 
 export async function saveSettings(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireAdmin();
@@ -35,6 +36,8 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
       defaultZone: Math.min(Math.max(0, Math.trunc(numf(fd, "defaultZone"))), zones.length - 1),
       freeDeliveryOver: Math.max(0, numf(fd, "freeDeliveryOver")),
       couriers: lines(str(fd, "couriers")),
+      shapes: uniq(lines(str(fd, "shapes"))),
+      fabrics: uniq(lines(str(fd, "fabrics"))),
       expenseCategories,
       defaultLowStock: Math.max(0, Math.trunc(numf(fd, "defaultLowStock", 5))),
       defaultOrderStatus: str(fd, "defaultOrderStatus") === "pending" ? "pending" : "confirmed",
@@ -42,5 +45,6 @@ export async function saveSettings(_: ActionState, fd: FormData): Promise<Action
     { upsert: true },
   );
   revalidatePath("/", "layout");
+  revalidatePath("/products", "layout");
   return { ok: "Settings saved." };
 }
