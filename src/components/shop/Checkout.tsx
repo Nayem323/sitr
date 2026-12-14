@@ -6,7 +6,7 @@ import { placeOrder, quoteCart, type QuotedProduct } from "@/actions/shop";
 import { money } from "@/lib/format";
 import type { DeliveryZone } from "@/lib/settings";
 import { Spinner } from "@/components/Spinner";
-import { choiceText, unitPrice, variantOptions } from "@/lib/variants";
+import { choiceText, resolveShape, unitPrice, variantOptions } from "@/lib/variants";
 import { lineKey, useBag } from "./Cart";
 
 type Props = { zones: DeliveryZone[]; defaultZone: number; freeOver: number };
@@ -46,6 +46,7 @@ export function Checkout({ zones, defaultZone, freeOver }: Props) {
     const bad = !q ? "No longer sold"
       : q.stock <= 0 ? "Sold out"
       : (opts.length ? !opts.includes(l.variant) : !!l.variant) ? "This choice is no longer available"
+      : q.shapes.length > 1 && !resolveShape(q.shapes, l.shape) ? "This shape is no longer available"
       : l.addons.some((a) => !q.addons.some((x) => x.name === a)) ? "An add-on is no longer available"
       : "";
     return { ...l, key: lineKey(l), q, bad, price: q && !bad ? unitPrice(q, l.variant, l.addons) : l.price, max: Math.max(1, Math.min(20, q?.stock ?? 1)) };
@@ -67,7 +68,7 @@ export function Checkout({ zones, defaultZone, freeOver }: Props) {
         zone,
         note: String(fd.get("note") ?? ""),
         company: String(fd.get("company") ?? ""),
-        items: ok.map((r) => ({ id: r.id, variant: r.variant, addons: r.addons, qty: Math.min(r.qty, r.max) })),
+        items: ok.map((r) => ({ id: r.id, variant: r.variant, shape: r.shape, addons: r.addons, qty: Math.min(r.qty, r.max) })),
       });
       if (res?.error) setError(res.error);
     });
@@ -89,7 +90,7 @@ export function Checkout({ zones, defaultZone, freeOver }: Props) {
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link href={`/p/${r.id}`} className="font-medium text-ink hover:underline">{r.q?.name ?? r.name}</Link>
-                  {(r.variant || r.addons.length > 0) && <p className="text-sm text-ink-soft">{choiceText(r.variant, r.addons.map((name) => ({ name })))}</p>}
+                  {choiceText(r) && <p className="text-sm text-ink-soft">{choiceText(r)}</p>}
                   {r.bad ? (
                     <p className="mt-1 text-sm font-medium text-brand">{r.bad}</p>
                   ) : (

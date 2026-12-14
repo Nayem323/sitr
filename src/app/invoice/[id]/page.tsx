@@ -37,7 +37,7 @@ export default async function Invoice({ params }: { params: Promise<{ id: string
       <table className="ledger">
         <thead><tr><th>Item</th><th className="amt">Qty</th><th className="amt">Price</th><th className="amt">Amount</th></tr></thead>
         <tbody>{o.items.map((i, k) => (
-          <tr key={k}><td>{i.name}{(i.variant || i.addons?.length > 0) && <span className="text-ink-soft">, {choiceText(i.variant, i.addons)}</span>}</td><td className="amt">{i.qty}</td><td className="amt">{money(i.price)}</td><td className="amt">{money(i.qty * i.price)}</td></tr>
+          <tr key={k}><td>{i.name}{choiceText(i) && <span className="text-ink-soft">, {choiceText(i)}</span>}</td><td className="amt">{i.qty}</td><td className="amt">{money(i.price)}</td><td className="amt">{money(i.qty * i.price)}</td></tr>
         ))}</tbody>
       </table>
       <dl className="ml-auto mt-4 max-w-60 space-y-1 text-sm">

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
-export type BagLine = { id: string; variant: string; addons: string[]; qty: number; name: string; price: number; image?: string };
+export type BagLine = { id: string; variant: string; shape: string; addons: string[]; qty: number; name: string; price: number; image?: string };
 
 /** Same product with a different choice or different add-ons is a separate line. */
-export const lineKey = (l: Pick<BagLine, "id" | "variant" | "addons">) => [l.id, l.variant, [...l.addons].sort().join("+")].join("|");
+export const lineKey = (l: Pick<BagLine, "id" | "variant" | "shape" | "addons">) => [l.id, l.variant, l.shape, [...l.addons].sort().join("+")].join("|");
 
 type Bag = {
   lines: BagLine[];
@@ -25,7 +25,7 @@ function read(): BagLine[] {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "[]");
     return Array.isArray(v)
-      ? v.filter((l) => l && typeof l.id === "string" && l.qty > 0).map((l) => ({ ...l, variant: l.variant ?? "", addons: Array.isArray(l.addons) ? l.addons : [] }))
+      ? v.filter((l) => l && typeof l.id === "string" && l.qty > 0).map((l) => ({ ...l, variant: l.variant ?? "", shape: l.shape ?? "", addons: Array.isArray(l.addons) ? l.addons : [] }))
       : [];
   } catch {
     return [];

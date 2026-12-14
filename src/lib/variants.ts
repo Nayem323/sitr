@@ -40,8 +40,21 @@ export function unitPrice(p: Configurable, variant: string, addonNames: string[]
   return comboPrice(p, variant) + pickedAddons(p, addonNames).reduce((s, a) => s + a.price, 0);
 }
 
-/** Text for lists: "Maroon / Cotton + Gift wrap, Embroidery". */
-export function choiceText(variant?: string | null, addons?: { name?: string | null }[] | null) {
-  const a = (addons ?? []).map((x) => x.name).filter(Boolean).join(", ");
-  return [variant, a && `+ ${a}`].filter(Boolean).join(" ");
+/**
+ * Shape is a free choice (no price change). Customers must pick when a product has several;
+ * with one, it is recorded automatically. Returns "" when the choice is invalid.
+ */
+export function resolveShape(shapes: string[], picked?: string | null) {
+  if (shapes.length === 0) return "";
+  if (shapes.length === 1) return shapes[0];
+  return picked && shapes.includes(picked) ? picked : "";
+}
+
+type ChoiceLike = { variant?: string | null; shape?: string | null; addons?: ({ name?: string | null } | string)[] | null };
+
+/** Text for lists: "Maroon / Cotton / Round + Gift wrap, Embroidery". Empty when nothing was chosen. */
+export function choiceText(i: ChoiceLike) {
+  const a = (i.addons ?? []).map((x) => (typeof x === "string" ? x : x.name)).filter(Boolean).join(", ");
+  const base = [i.variant, i.shape].filter(Boolean).join(" / ");
+  return [base, a && `+ ${a}`].filter(Boolean).join(" ");
 }

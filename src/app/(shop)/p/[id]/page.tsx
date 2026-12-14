@@ -43,7 +43,7 @@ export default async function ProductPage({ params }: Params) {
             {off >= 5 && <span className="text-sm font-semibold text-brand">Save {off}%</span>}
           </div>
 
-          {p.shapes.length > 0 && (
+          {p.shapes.length === 1 && (
             <dl className="mt-6 grid max-w-sm grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[0.95rem]">
               {p.shapes.length > 0 && <><dt className="text-ink-soft">Shape</dt><dd className="font-medium text-ink">{p.shapes.join(", ")}</dd></>}
             </dl>
@@ -51,7 +51,7 @@ export default async function ProductPage({ params }: Params) {
 
           <div className="mt-8">
             <ProductBuy id={p.id} name={p.name} price={p.basePrice} image={p.image} stock={p.stock} lowStockAt={p.lowStockAt}
-              colors={p.colors} fabrics={p.fabrics} comboPrices={p.comboPrices} addons={p.addons} />
+              colors={p.colors} fabrics={p.fabrics} shapes={p.shapes} comboPrices={p.comboPrices} addons={p.addons} />
           </div>
 
           {p.description && (

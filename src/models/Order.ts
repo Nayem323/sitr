@@ -7,6 +7,8 @@ const ItemSchema = new Schema(
     name: String,
     sku: String,
     variant: String,
+    /** Chosen shape when the product offers more than one. */
+    shape: String,
     /** Extras chosen, with the price at order time. Already included in `price`. */
     addons: [{ _id: false, name: String, price: Number }],
     qty: { type: Number, required: true, min: 1 },

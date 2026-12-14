@@ -7,7 +7,7 @@ import { money } from "@/lib/format";
 import { comboPrice, unitPrice, variantLabel, type Configurable } from "@/lib/variants";
 import { useBag } from "./Cart";
 
-type Props = Configurable & { id: string; name: string; image?: string; stock: number; lowStockAt: number };
+type Props = Configurable & { id: string; name: string; image?: string; stock: number; lowStockAt: number; shapes: string[] };
 
 export function Gallery({ images, name }: { images: string[]; name: string }) {
   const [i, setI] = useState(0);
@@ -63,6 +63,7 @@ export function ProductBuy(p: Props) {
   const router = useRouter();
   const [color, setColor] = useState(p.colors.length === 1 ? p.colors[0] : "");
   const [fabric, setFabric] = useState(p.fabrics.length === 1 ? p.fabrics[0] : "");
+  const [shape, setShape] = useState(p.shapes.length === 1 ? p.shapes[0] : "");
   const [addons, setAddons] = useState<string[]>([]);
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState<{ error?: string; added?: boolean }>({});
@@ -84,7 +85,8 @@ export function ProductBuy(p: Props) {
   function put(): boolean {
     if (p.colors.length && !color) { setMsg({ error: "Choose a colour." }); return false; }
     if (p.fabrics.length && !fabric) { setMsg({ error: "Choose a fabric." }); return false; }
-    bag.add({ id: p.id, variant, addons, qty, name: p.name, price: unit ?? p.price, image: p.image });
+    if (p.shapes.length > 1 && !shape) { setMsg({ error: "Choose a shape." }); return false; }
+    bag.add({ id: p.id, variant, shape, addons, qty, name: p.name, price: unit ?? p.price, image: p.image });
     setMsg({ added: true });
     return true;
   }
@@ -97,6 +99,8 @@ export function ProductBuy(p: Props) {
     <div className="space-y-5">
       {p.colors.length > 0 && <Choice label="Colour" options={p.colors} value={color} onChange={(v) => { setColor(v); setMsg({}); }} />}
       {p.fabrics.length > 0 && <Choice label="Fabric" options={p.fabrics} value={fabric} onChange={(v) => { setFabric(v); setMsg({}); }} priceOf={fabricPrice} />}
+
+      {p.shapes.length > 1 && <Choice label="Shape" options={p.shapes} value={shape} onChange={(v) => { setShape(v); setMsg({}); }} />}
 
       {p.addons.length > 0 && (
         <fieldset>

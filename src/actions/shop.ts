@@ -9,7 +9,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 import { cleanCombos } from "@/lib/shop";
-import { pickedAddons, unitPrice, variantOptions, type Configurable } from "@/lib/variants";
+import { pickedAddons, resolveShape, unitPrice, variantOptions, type Configurable } from "@/lib/variants";
 import { moveStock, refreshCustomer } from "@/lib/orderOps";
 import { errMsg } from "@/lib/action";
 import { Order } from "@/models/Order";
@@ -17,7 +17,7 @@ import { Product } from "@/models/Product";
 import { Customer } from "@/models/Customer";
 import { nextSeq } from "@/models/Counter";
 
-export type QuotedProduct = Configurable & { id: string; name: string; image?: string; stock: number };
+export type QuotedProduct = Configurable & { id: string; name: string; image?: string; stock: number; shapes: string[] };
 
 type ProductLean = {
   price: number; colors?: string[] | null; fabrics?: string[] | null;
@@ -37,13 +37,14 @@ export async function quoteCart(ids: string[]): Promise<QuotedProduct[]> {
   if (!valid.length) return [];
   await db();
   const rows = await Product.find({ _id: { $in: valid }, active: true })
-    .select("name price images stock colors fabrics comboPrices addons").lean();
+    .select("name price images stock colors fabrics shapes comboPrices addons").lean();
   return rows.map((p) => ({
     ...config(p),
     id: String(p._id),
     name: p.name,
     image: p.images?.[0] ? String(p.images[0]) : undefined,
     stock: p.stock ?? 0,
+    shapes: p.shapes ?? [],
   }));
 }
 
@@ -64,6 +65,7 @@ const CheckoutInput = z.object({
   items: z.array(z.object({
     id: z.string().refine(isValidObjectId),
     variant: z.string().max(120).optional().default(""),
+    shape: z.string().max(80).optional().default(""),
     addons: z.array(z.string().max(80)).max(20).optional().default([]),
     qty: z.coerce.number().int().min(1).max(20),
   })).min(1, "Your bag is empty.").max(20),
@@ -94,10 +96,12 @@ export async function placeOrder(payload: CheckoutPayload): Promise<{ error: str
     const options = variantOptions(c.colors, c.fabrics);
     if (options.length && !options.includes(i.variant)) return { error: `Choose a colour and fabric for ${p.name}.` };
     const variant = options.length ? i.variant : "";
+    const shape = resolveShape(p.shapes ?? [], i.shape);
+    if ((p.shapes ?? []).length > 1 && !shape) return { error: `Choose a shape for ${p.name}.` };
     const addons = pickedAddons(c, i.addons);
     if (addons.length !== new Set(i.addons).size) return { error: `An add-on for ${p.name} is no longer offered. Remove the item and add it again.` };
     items.push({
-      product: p._id, name: p.name, sku: p.sku, variant, addons, qty: i.qty,
+      product: p._id, name: p.name, sku: p.sku, variant, shape, addons, qty: i.qty,
       price: unitPrice(c, variant, i.addons), cost: p.costPrice ?? 0,
     });
   }

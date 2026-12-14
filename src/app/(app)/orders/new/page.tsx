@@ -12,13 +12,13 @@ export default async function NewOrderPage() {
   await requireUser();
   await db();
   const s = await getSettings();
-  const ps = await Product.find({ active: true }).select("name sku price stock colors fabrics comboPrices addons images").sort({ name: 1 }).lean();
+  const ps = await Product.find({ active: true }).select("name sku price stock colors fabrics shapes comboPrices addons images").sort({ name: 1 }).lean();
   const products: PickProduct[] = ps.map((p) => {
     const colors = p.colors ?? [];
     const fabrics = p.fabrics ?? [];
     return {
       id: String(p._id), name: p.name, sku: p.sku, price: p.price, stock: p.stock ?? 0, image: p.images[0] ? String(p.images[0]) : undefined,
-      colors, fabrics, variants: variantOptions(colors, fabrics),
+      colors, fabrics, shapes: p.shapes ?? [], variants: variantOptions(colors, fabrics),
       comboPrices: (p.comboPrices ?? []).map((c) => ({ color: c.color ?? "", fabric: c.fabric ?? "", price: c.price ?? 0 })),
       addons: (p.addons ?? []).filter((a) => a.name).map((a) => ({ name: a.name!, price: a.price ?? 0 })),
     };

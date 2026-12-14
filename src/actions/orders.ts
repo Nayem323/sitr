@@ -14,6 +14,7 @@ import { ORDER_SOURCES, ORDER_STATUSES, PAYMENT_METHODS, VOID_STATUSES, type Ord
 import { normalizePhone } from "@/lib/format";
 import { type ActionState, errMsg, numf, str } from "@/lib/action";
 import { moveStock, payStatus, refreshCustomer } from "@/lib/orderOps";
+import { resolveShape } from "@/lib/variants";
 
 const OrderInput = z.object({
   customerName: z.string().trim().min(1, "Enter the customer's name."),
@@ -26,6 +27,7 @@ const OrderInput = z.object({
   items: z.array(z.object({
     product: z.string().refine(isValidObjectId, "Pick a product."),
     variant: z.string().optional().default(""),
+    shape: z.string().optional().default(""),
     addons: z.array(z.string()).max(20).optional().default([]),
     qty: z.coerce.number().int().min(1, "Quantity must be at least 1."),
     price: z.coerce.number().min(0),
@@ -57,7 +59,7 @@ export async function createOrder(payload: OrderPayload): Promise<ActionState> {
     if (!p) return { error: "One of the products no longer exists." };
     // Price stays as staff typed it (they may give a deal); add-ons are stored for the invoice.
     const addons = (p.addons ?? []).filter((a) => a.name && i.addons.includes(a.name)).map((a) => ({ name: a.name!, price: a.price ?? 0 }));
-    items.push({ product: p._id, name: p.name, sku: p.sku, variant: i.variant, addons, qty: i.qty, price: i.price, cost: p.costPrice ?? 0 });
+    items.push({ product: p._id, name: p.name, sku: p.sku, variant: i.variant, shape: resolveShape(p.shapes ?? [], i.shape), addons, qty: i.qty, price: i.price, cost: p.costPrice ?? 0 });
   }
   // Stock check (same product may appear twice with different variants)
   const need = new Map<string, number>();

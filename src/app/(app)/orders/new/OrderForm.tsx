@@ -7,8 +7,8 @@ import { LABEL, ORDER_SOURCES, PAYMENT_METHODS } from "@/lib/constants";
 import { money } from "@/lib/format";
 import { unitPrice, type Configurable } from "@/lib/variants";
 
-export type PickProduct = Configurable & { id: string; name: string; sku: string; stock: number; variants: string[]; image?: string };
-type Line = { key: number; product: string; variant: string; addons: string[]; qty: number; price: number };
+export type PickProduct = Configurable & { id: string; name: string; sku: string; stock: number; variants: string[]; shapes: string[]; image?: string };
+type Line = { key: number; product: string; variant: string; shape: string; addons: string[]; qty: number; price: number };
 
 export type OrderFormSettings = {
   deliveryZones: { label: string; charge: number }[];
@@ -52,7 +52,7 @@ export function OrderForm({ products, settings }: { products: PickProduct[]; set
 
   function add(p: PickProduct) {
     const variant = p.variants[0] ?? "";
-    setLines((ls) => [...ls, { key: Date.now(), product: p.id, variant, addons: [], qty: 1, price: unitPrice(p, variant, []) }]);
+    setLines((ls) => [...ls, { key: Date.now(), product: p.id, variant, shape: p.shapes[0] ?? "", addons: [], qty: 1, price: unitPrice(p, variant, []) }]);
     setSearch("");
   }
   const upd = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
@@ -60,7 +60,7 @@ export function OrderForm({ products, settings }: { products: PickProduct[]; set
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(undefined);
-    const payload = { ...c, ...o, deliveryCharge: delivery, items: lines.map(({ product, variant, addons, qty, price }) => ({ product, variant, addons, qty, price })) } as OrderPayload;
+    const payload = { ...c, ...o, deliveryCharge: delivery, items: lines.map(({ product, variant, shape, addons, qty, price }) => ({ product, variant, shape, addons, qty, price })) } as OrderPayload;
     start(async () => {
       const res = await createOrder(payload);
       if (res?.error) setError(res.error);
@@ -127,6 +127,11 @@ export function OrderForm({ products, settings }: { products: PickProduct[]; set
                           <select className="field mt-1 py-1 text-sm" value={l.variant} aria-label="Colour and fabric"
                             onChange={(e) => upd(l.key, { variant: e.target.value, price: unitPrice(p, e.target.value, l.addons) })}>
                             {p.variants.map((v) => <option key={v}>{v}</option>)}
+                          </select>
+                        )}
+                        {p.shapes.length > 1 && (
+                          <select className="field mt-1 py-1 text-sm" value={l.shape} aria-label="Shape" onChange={(e) => upd(l.key, { shape: e.target.value })}>
+                            {p.shapes.map((s) => <option key={s}>{s}</option>)}
                           </select>
                         )}
                         {p.addons.length > 0 && (

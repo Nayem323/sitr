@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const head = ["Order", "Date", "Customer", "Phone", "Address", "Items", "Subtotal", "Discount", "Delivery", "Total", "Paid", "Due", "Payment", "Payment status", "Status", "Source", "Courier", "Tracking"];
   const rows = orders.map((o) => [
     o.number, new Date(o.createdAt).toLocaleString("en-GB", { timeZone: TZ }), o.customerName, o.customerPhone, o.shippingAddress,
-    o.items.map((i) => `${i.name}${i.variant || i.addons?.length ? ` (${choiceText(i.variant, i.addons)})` : ""} x${i.qty}`).join("; "),
+    o.items.map((i) => `${i.name}${choiceText(i) ? ` (${choiceText(i)})` : ""} x${i.qty}`).join("; "),
     o.subtotal, o.discount, o.deliveryCharge, o.total, o.paidAmount, o.total - o.paidAmount, o.paymentMethod, o.paymentStatus, o.status, o.source, o.courier, o.trackingNumber,
   ]);
   const csv = "﻿" + [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
