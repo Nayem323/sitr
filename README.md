@@ -6,6 +6,7 @@ Runs on Vercel's free (Hobby) plan with a free MongoDB Atlas M0 cluster. No othe
 
 ## Features
 
+- **Storefront** (public, at `/`): product list with categories and search, product page with photos, colour/size, related products and delivery charges, bag + checkout on one page. Cash on delivery only. Orders arrive in the back office as `pending` with source *Website*; prices and stock are re-checked on the server and stock is deducted.
 - **Login** with email *or* phone + password. httpOnly JWT cookie, 7-day sessions, lockout after 5 wrong tries (15 min).
 - **First-run setup**: with an empty database, `/setup` creates the first admin. It disappears after that.
 - **Team** (admin only): add staff or admins, edit details, deactivate, set a new password. Changing a password or role signs that person out everywhere.
@@ -56,6 +57,7 @@ src/
   actions/              server actions: auth, users, products, orders, misc
   models/               Mongoose schemas
   lib/                  db, session/auth, analytics aggregations, formatting
+  app/(shop)/           public storefront: /, /p/[id], /cart, /thanks/[id]
   app/(app)/            signed-in pages: dashboard, orders, products, customers, expenses, users, settings, account
   app/login, app/setup  auth pages
   app/invoice/[id]      printable invoice

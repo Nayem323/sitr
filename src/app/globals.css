@@ -51,6 +51,38 @@ body { font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
 .skeleton { background: var(--color-rule); border-radius: 6px; animation: skeleton 1.2s ease-in-out infinite alternate; }
 @keyframes skeleton { from { opacity: .45; } to { opacity: 1; } }
 
+/* Storefront ---------------------------------------------------------- */
+.hero-title { font-size: clamp(2.75rem, 9vw, 5.5rem); font-weight: 700; line-height: .95; letter-spacing: -0.035em; text-wrap: balance; }
+
+/* Gold hang tag with a punched hole: every price on the shop. */
+.price-tag {
+  position: relative; display: inline-flex; align-items: center;
+  padding: .1rem .6rem .1rem 1.15rem; background: var(--color-thread); color: var(--color-ink);
+  font-weight: 700; line-height: 1.6; clip-path: polygon(.6rem 0, 100% 0, 100% 100%, .6rem 100%, 0 50%);
+}
+.price-tag::before {
+  content: ""; position: absolute; left: .45rem; top: 50%; width: .32rem; height: .32rem; margin-top: -.16rem;
+  border-radius: 50%; background: var(--color-paper);
+}
+.price-tag-lg { font-size: 1.5rem; padding-left: 1.5rem; clip-path: polygon(.8rem 0, 100% 0, 100% 100%, .8rem 100%, 0 50%); }
+.price-tag-lg::before { left: .6rem; width: .45rem; height: .45rem; margin-top: -.225rem; }
+
+/* Courier waybill: dashed label on white with perforated edges. */
+.waybill {
+  position: relative; background: var(--color-sheet); border: 1.5px dashed color-mix(in srgb, var(--color-ink) 45%, transparent);
+  border-radius: 4px; padding: 1.1rem 1.25rem 1.25rem; box-shadow: 0 1px 0 var(--color-rule), 0 12px 24px -18px rgb(23 50 77 / .35);
+}
+.waybill::before, .waybill::after {
+  content: ""; position: absolute; top: 3.4rem; width: .9rem; height: .9rem; border-radius: 50%; background: var(--color-paper);
+  border: 1.5px dashed color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+.waybill::before { left: -.5rem; clip-path: inset(0 0 0 50%); }
+.waybill::after { right: -.5rem; clip-path: inset(0 50% 0 0); }
+.cod-stamp {
+  flex-shrink: 0; border: 2px solid var(--color-brand); border-radius: 3px; padding: .05rem .45rem; color: var(--color-brand);
+  font-size: .8rem; font-weight: 700; line-height: 1.5; transform: rotate(-4deg); white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

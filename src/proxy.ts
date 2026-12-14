@@ -2,10 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { COOKIE, verifySession } from "@/lib/session";
 
 const PUBLIC = ["/login", "/setup"];
+// Storefront: open to everyone. "/" matches only the home page (see isPublic).
+const SHOP = ["/", "/p", "/cart", "/thanks", "/api/images"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const isPublic = PUBLIC.some((p) => pathname === p || pathname.startsWith(p + "/"));
+  const isPublic = [...PUBLIC, ...SHOP].some((p) => pathname === p || (p !== "/" && pathname.startsWith(p + "/")));
   const session = await verifySession(req.cookies.get(COOKIE)?.value);
 
   if (!session && !isPublic) {
